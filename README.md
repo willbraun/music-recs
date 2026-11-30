@@ -35,7 +35,7 @@ You can start the download from the **Models** page, or from the taste modal the
 
 ## How to use Music Recs
 
-1. **Create a profile.** On first launch, pick an emoji and a name. Each profile has its own taste and recommendations, so several people can share the app. Switch profiles from the menu at the right of the header. Songs and taste from before profiles existed go to the first profile you create.
+1. **Create a profile.** On first launch, pick an emoji and a name. Each profile has its own taste and recommendations, so several people can share the app. Switch profiles from the menu at the right of the header.
 2. **Download the models** from the **Models** page or from the taste modal that appears on first launch. This can take a while.
 3. **Enter your taste.** On first launch, the taste modal asks what music you like. Add genres and artists you like and don't like, and any other notes. You can change it later on the **Taste** page. You may enter your taste while the models download in the background.
 4. **Find new music.** On the **Discover** page, choose how many songs to find (1 to 50) and set the exploration level, then press **Find new music**.
