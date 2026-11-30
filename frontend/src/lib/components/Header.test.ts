@@ -132,10 +132,7 @@ describe('Header', () => {
 
 			expect(await screen.findByText('Bob')).toBeInTheDocument()
 			expect(screen.queryByText('Ann')).toBeNull()
-			expect(getMenuItem('Edit profile')).toHaveAttribute(
-				'href',
-				'/profile/1'
-			)
+			expect(getMenuItem('Edit profile')).toHaveAttribute('href', '/profile/1')
 			expect(getMenuItem('Add profile')).toHaveAttribute('href', '/add-profile')
 		})
 

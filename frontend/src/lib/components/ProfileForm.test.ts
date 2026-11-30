@@ -61,7 +61,7 @@ describe('ProfileForm', () => {
 		expect(await screen.findByText('Avatar must be an emoji')).toBeVisible()
 	})
 
-	it('blocks saving a typed letter as the avatar', async () => {
+	it('does not let a letter be typed as the avatar', async () => {
 		const user = userEvent.setup()
 		const onsubmit = vi.fn()
 		render(ProfileForm, { onsubmit })
@@ -69,6 +69,16 @@ describe('ProfileForm', () => {
 		await user.type(screen.getByLabelText('Name'), 'Ann')
 		await user.clear(screen.getByLabelText('Or type your own emoji'))
 		await user.type(screen.getByLabelText('Or type your own emoji'), 'a')
+
+		expect(screen.getByLabelText('Or type your own emoji')).toHaveValue('')
+		expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+	})
+
+	it('blocks saving a profile whose avatar is not an emoji', () => {
+		render(ProfileForm, {
+			profile: { id: 3, name: 'Bob', avatar: 'a' },
+			onsubmit: vi.fn(),
+		})
 
 		expect(screen.getByRole('alert')).toHaveTextContent(/must be an emoji/)
 		expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
