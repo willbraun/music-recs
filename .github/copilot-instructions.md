@@ -90,6 +90,7 @@ If the code, its comments, and the request conflict or are ambiguous, identify t
 - Avoid unnecessary navigation, dialogs, animations, or visual complexity.
 - Ensure interactive elements have appropriate accessible labels, keyboard support, and focus states.
 - Preserve existing functionality unless a change is explicitly requested.
+- Use sentence-case for button labels, headings, and other UI text. For example, 'Save taste', 'Edit profile', 'Find new music'.
 
 ## Code Quality
 

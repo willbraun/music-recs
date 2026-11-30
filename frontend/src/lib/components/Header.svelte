@@ -99,7 +99,7 @@
 							{#snippet child({ props })}
 								<a href="/profile/{activeProfile.id}" {...props}>
 									<PencilIcon aria-hidden="true" />
-									Manage profile
+									Edit profile
 								</a>
 							{/snippet}
 						</DropdownMenu.Item>

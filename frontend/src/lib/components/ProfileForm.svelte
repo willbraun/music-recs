@@ -36,6 +36,9 @@
 		'🤖',
 	]
 	const MAX_NAME_CHARS = 30
+	// Mirrors the API's avatar rule: any letter, digit or whitespace makes it invalid.
+	const AVATAR_FORBIDDEN_CHARS = /[\p{L}\p{N}\s]/u
+	const graphemeSegmenter = new Intl.Segmenter()
 
 	let {
 		profile,
@@ -62,11 +65,33 @@
 	let errorMessage: string | null = $state(null)
 
 	const trimmedName = $derived(name.trim())
-	// Mirrors the API rule: letters, digits and spaces are not an avatar.
 	const isAvatarValid = $derived(
-		avatar.trim().length > 0 && !/[\p{L}\p{N}\s]/u.test(avatar)
+		avatar.trim().length > 0 && !AVATAR_FORBIDDEN_CHARS.test(avatar)
 	)
 	const canSave = $derived(trimmedName.length > 0 && isAvatarValid && !isSaving)
+
+	function splitGraphemes(text: string) {
+		return Array.from(graphemeSegmenter.segment(text), ({ segment }) => segment)
+	}
+
+	// Blocks non-emoji text before it reaches the input, so it never flashes, and
+	// keeps the avatar to one grapheme (a flag or ZWJ sequence is more than 2 UTF-16 units).
+	function restrictAvatarInput(
+		event: InputEvent & { currentTarget: HTMLInputElement }
+	) {
+		const text = event.data ?? event.dataTransfer?.getData('text/plain') ?? ''
+		if (!text) return
+		if (AVATAR_FORBIDDEN_CHARS.test(text)) return event.preventDefault()
+		const input = event.currentTarget
+		const next =
+			input.value.slice(0, input.selectionStart ?? 0) +
+			text +
+			input.value.slice(input.selectionEnd ?? 0)
+		if (splitGraphemes(next).length <= 1) return
+		// A new emoji replaces the current one rather than being rejected.
+		event.preventDefault()
+		avatar = splitGraphemes(text).at(-1) ?? avatar
+	}
 
 	async function submitProfile(event: SubmitEvent) {
 		event.preventDefault()
@@ -144,8 +169,8 @@
 				id="profile-avatar"
 				bind:value={avatar}
 				class="w-24 text-center text-lg"
-				maxlength={16}
 				autocomplete="off"
+				onbeforeinput={restrictAvatarInput}
 			/>
 		</div>
 		{#if avatar.trim().length > 0 && !isAvatarValid}

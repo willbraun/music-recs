@@ -50,7 +50,7 @@ function getLikeGroup() {
 }
 
 function getSaveButton() {
-	return screen.getByRole('button', { name: 'Save Taste' })
+	return screen.getByRole('button', { name: 'Save taste' })
 }
 
 describe('taste page', () => {
@@ -59,7 +59,7 @@ describe('taste page', () => {
 		render(Page)
 
 		expect(screen.getByLabelText('Loading taste')).toBeInTheDocument()
-		expect(screen.queryByRole('button', { name: 'Save Taste' })).toBeNull()
+		expect(screen.queryByRole('button', { name: 'Save taste' })).toBeNull()
 	})
 
 	it('shows the error with a Retry button that reloads', async () => {

@@ -18,7 +18,7 @@
 	import TagInput from './TagInput.svelte'
 
 	let {
-		saveLabel = 'Save Taste',
+		saveLabel = 'Save taste',
 		onsaved,
 	}: { saveLabel?: string; onsaved?: () => void } = $props()
 
