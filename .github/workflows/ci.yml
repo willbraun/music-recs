@@ -83,9 +83,12 @@ jobs:
           MUSIC_RECS_PORT=18765 MUSIC_RECS_DATA_DIR="$DATA_DIR" api/dist/music-recs-api/music-recs-api &
           PID=$!
           trap 'kill $PID' EXIT
+          # /api/profiles needs no X-Profile-Id header and reads the migrated database.
           for _ in $(seq 60); do
-            curl -sf http://127.0.0.1:18765/api/songs >/dev/null && exit 0
+            curl -sf http://127.0.0.1:18765/api/profiles >/dev/null && exit 0
             sleep 2
           done
           echo "Frozen API did not respond" >&2
+          # The frozen API logs to a file, not the console.
+          cat "$DATA_DIR/music-recs.log" >&2 || true
           exit 1
