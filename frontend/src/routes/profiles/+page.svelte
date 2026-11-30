@@ -45,7 +45,7 @@
 					>
 						<ProfileAvatar
 							avatar={profile.avatar}
-							class="size-32 text-6xl ring-2 ring-transparent transition group-hover:ring-foreground"
+							class="size-32 text-7xl ring-2 ring-transparent transition group-hover:ring-foreground"
 						/>
 						<span
 							class="max-w-full truncate text-muted-foreground group-hover:text-foreground"

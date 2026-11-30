@@ -26,14 +26,20 @@
 		'🦉',
 		'🐸',
 		'🐧',
+		'🐮',
+		'🦁',
+		'🐵',
+		'🐶',
+		'🍕',
+		'🍪',
 		'🌵',
 		'🌈',
 		'🔥',
 		'🌙',
-		'🍕',
 		'🚀',
 		'👾',
 		'🤖',
+		'🏆',
 	]
 	const MAX_NAME_CHARS = 30
 	// Mirrors the API's avatar rule: any letter, digit or whitespace makes it invalid.
@@ -147,7 +153,7 @@
 	<fieldset class="flex flex-col gap-3">
 		<legend class="mb-3 text-lg font-medium">Avatar</legend>
 		<div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Avatar">
-			{#each AVATAR_CHOICES as choice (choice)}
+			{#each AVATAR_CHOICES as choice}
 				<button
 					type="button"
 					role="radio"
