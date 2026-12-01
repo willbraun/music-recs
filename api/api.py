@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Annotated, Iterator, Literal
 
 import uvicorn
-from appdb import DEFAULT_EXPLORATION, DEFAULT_SONG_COUNT, AppDb
+from appdb import AppDb
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -37,13 +37,12 @@ logger = logging.getLogger(__name__)
 
 
 class DiscoverSettings(BaseModel):
-    count: int = Field(DEFAULT_SONG_COUNT, ge=1, le=50)
-    exploration: int = Field(DEFAULT_EXPLORATION, ge=0, le=100)
+    count: int = Field(ge=1, le=50)
+    exploration: int = Field(ge=0, le=100)
 
 
 class AppSettings(BaseModel):
-    # None follows the OS theme.
-    theme: Literal["light", "dark"] | None = None
+    theme: Literal["light", "dark"]
 
 
 class RunRequest(DiscoverSettings):

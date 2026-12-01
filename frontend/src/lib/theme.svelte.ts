@@ -1,8 +1,8 @@
-import { getAppSettings, saveAppSettings, type AppSettings } from '#lib/api.js'
+import { getAppSettings, saveAppSettings, type Theme } from '#lib/api.js'
 import { setMode } from 'mode-watcher'
 import { toast } from 'svelte-sonner'
 
-export type ThemeChoice = NonNullable<AppSettings['theme']>
+export type ThemeChoice = Theme
 
 // The choice is saved to the API for every profile. Its origin changes with the packaged app's port, so
 // mode-watcher's localStorage copy cannot carry it across launches; it only avoids a flash before the load.

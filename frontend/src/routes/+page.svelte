@@ -170,7 +170,8 @@
 										variant="outline"
 										size="icon"
 										aria-label="Fewer songs"
-										disabled={discoverSettings.count <= MIN_COUNT}
+										disabled={discoverSettingsLoad.isLoading ||
+											discoverSettings.count <= MIN_COUNT}
 										onclick={() => setDiscoverCount(discoverSettings.count - 1)}
 									>
 										<MinusIcon />
@@ -184,7 +185,8 @@
 										variant="outline"
 										size="icon"
 										aria-label="More songs"
-										disabled={discoverSettings.count >= MAX_COUNT}
+										disabled={discoverSettingsLoad.isLoading ||
+											discoverSettings.count >= MAX_COUNT}
 										onclick={() => setDiscoverCount(discoverSettings.count + 1)}
 									>
 										<PlusIcon />
@@ -210,6 +212,7 @@
 									step={1}
 									value={discoverSettings.exploration}
 									onValueChange={setDiscoverExploration}
+									disabled={discoverSettingsLoad.isLoading}
 									aria-labelledby="exploration-label"
 								/>
 								<div class="flex justify-between text-xs text-muted-foreground">

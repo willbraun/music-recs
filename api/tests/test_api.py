@@ -17,21 +17,28 @@ PROFILE_ID = 1
 import api
 
 
-def test_run_request_defaults_and_strips_query() -> None:
-    assert api.RunRequest().model_dump() == {"count": 4, "exploration": 50}
+def make_run_request(count: int = 4, exploration: int = 50) -> api.RunRequest:
+    return api.RunRequest(count=count, exploration=exploration)
 
 
 @pytest.mark.parametrize(
     "fields",
-    [{"count": 0}, {"count": 51}, {"exploration": -1}, {"exploration": 101}],
+    [
+        {"count": 0, "exploration": 50},
+        {"count": 51, "exploration": 50},
+        {"count": 4, "exploration": -1},
+        {"count": 4, "exploration": 101},
+        {"exploration": 50},
+        {"count": 4},
+    ],
 )
-def test_run_request_rejects_invalid_values(fields: dict) -> None:
+def test_run_request_rejects_invalid_or_missing_values(fields: dict) -> None:
     with pytest.raises(ValidationError):
         api.RunRequest(**fields)
 
 
 def test_job_publish_and_finish_update_state() -> None:
-    job = api.Job(api.RunRequest())
+    job = api.Job(make_run_request())
 
     job.publish({"type": "a"})
     job.finish()
@@ -41,7 +48,7 @@ def test_job_publish_and_finish_update_state() -> None:
 
 
 def test_stream_formats_events_with_ids_and_ends_when_finished() -> None:
-    job = api.Job(api.RunRequest())
+    job = api.Job(make_run_request())
     job.publish({"type": "a"})
     job.publish({"type": "b"})
     job.finish()
@@ -53,7 +60,7 @@ def test_stream_formats_events_with_ids_and_ends_when_finished() -> None:
 
 
 def test_stream_resumes_from_the_given_index() -> None:
-    job = api.Job(api.RunRequest())
+    job = api.Job(make_run_request())
     job.publish({"type": "a"})
     job.publish({"type": "b"})
     job.finish()
@@ -63,7 +70,7 @@ def test_stream_resumes_from_the_given_index() -> None:
 
 def test_stream_sends_keepalive_while_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(api, "KEEPALIVE_SECONDS", 0.01)
-    job = api.Job(api.RunRequest())
+    job = api.Job(make_run_request())
     stream = api._stream(job, 0)
 
     assert next(stream) == ": keepalive\n\n"
@@ -111,7 +118,7 @@ def test_process_jobs_reports_errors_and_keeps_serving(monkeypatch: pytest.Monke
 
     monkeypatch.setattr(api, "run", fake_run)
     jobs: queue.Queue[api.Job] = queue.Queue()
-    bad, good = api.Job(api.RunRequest(count=1), PROFILE_ID), api.Job(api.RunRequest(count=2), PROFILE_ID)
+    bad, good = api.Job(make_run_request(count=1), PROFILE_ID), api.Job(make_run_request(count=2), PROFILE_ID)
     jobs.put(bad)
     jobs.put(good)
 
@@ -124,7 +131,7 @@ def test_process_jobs_reports_errors_and_keeps_serving(monkeypatch: pytest.Monke
 
 
 def test_process_jobs_stops_a_cancelled_run_and_keeps_serving(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    job = api.Job(api.RunRequest(), PROFILE_ID)
+    job = api.Job(make_run_request(), PROFILE_ID)
     closed: list[bool] = []
 
     def fake_run(profile_id, count, exploration, appdb):
@@ -138,7 +145,7 @@ def test_process_jobs_stops_a_cancelled_run_and_keeps_serving(monkeypatch: pytes
 
     monkeypatch.setattr(api, "run", fake_run)
     jobs: queue.Queue[api.Job] = queue.Queue()
-    queued = api.Job(api.RunRequest(), PROFILE_ID)
+    queued = api.Job(make_run_request(), PROFILE_ID)
     queued.cancelled = True
     jobs.put(job)
     jobs.put(queued)
@@ -168,7 +175,7 @@ def test_rejects_non_loopback_host(client: TestClient, host: str) -> None:
 
 
 def test_rejects_cross_origin_request(client: TestClient) -> None:
-    response = client.post("/api/runs", json={}, headers={"Origin": "https://evil.example"})
+    response = client.post("/api/runs", json={"count": 4, "exploration": 50}, headers={"Origin": "https://evil.example"})
     assert response.status_code == 403
 
 
@@ -227,35 +234,36 @@ def test_profiles_reject_invalid_input(client: TestClient, body: dict) -> None:
 
 
 def test_delete_profile_is_blocked_while_its_run_is_unfinished(client: TestClient) -> None:
-    api.app.state.jobs["run"] = api.Job(api.RunRequest(), PROFILE_ID)
+    api.app.state.jobs["run"] = api.Job(make_run_request(), PROFILE_ID)
 
     assert client.delete(f"/api/profiles/{PROFILE_ID}").status_code == 409
 
 
 def test_start_run_queues_a_job_and_returns_its_id(client: TestClient) -> None:
     api.app.state.appdb.save_taste(PROFILE_ID, TasteProfile(liked_genres=["Rock"]))
-    response = client.post("/api/runs", json={"count": 2})
+    response = client.post("/api/runs", json={"count": 2, "exploration": 50})
 
     assert response.status_code == 202
     run_id = response.json()["id"]
     job = api.app.state.jobs[run_id]
-    assert job.request == api.RunRequest(count=2)
+    assert job.request == make_run_request(count=2)
     assert api.app.state.queue.get_nowait() is job
 
 
 def test_start_run_requires_a_saved_taste(client: TestClient) -> None:
-    response = client.post("/api/runs", json={})
+    response = client.post("/api/runs", json={"count": 4, "exploration": 50})
 
     assert (response.status_code, response.json()) == (409, {"detail": "Set your taste first"})
     assert api.app.state.queue.empty()
 
 
 def test_start_run_rejects_invalid_body(client: TestClient) -> None:
-    assert client.post("/api/runs", json={"count": 0}).status_code == 422
+    assert client.post("/api/runs", json={"count": 0, "exploration": 50}).status_code == 422
+    assert client.post("/api/runs", json={}).status_code == 422
 
 
 def test_get_run_events_streams_published_events(client: TestClient) -> None:
-    job = api.Job(api.RunRequest())
+    job = api.Job(make_run_request())
     job.publish({"type": "started"})
     job.publish({"type": "done"})
     job.finish()
@@ -269,7 +277,7 @@ def test_get_run_events_streams_published_events(client: TestClient) -> None:
 
 
 def test_get_run_events_resumes_after_last_event_id(client: TestClient) -> None:
-    job = api.Job(api.RunRequest())
+    job = api.Job(make_run_request())
     job.publish({"type": "started"})
     job.publish({"type": "done"})
     job.finish()
@@ -282,7 +290,7 @@ def test_get_run_events_resumes_after_last_event_id(client: TestClient) -> None:
 
 def test_cancel_run_flags_only_the_owners_run(client: TestClient) -> None:
     other = client.post("/api/profiles", json={"name": "Bob", "avatar": "🎹"}).json()["id"]
-    job = api.Job(api.RunRequest(), PROFILE_ID)
+    job = api.Job(make_run_request(), PROFILE_ID)
     api.app.state.jobs["run"] = job
 
     assert client.delete("/api/runs/run", headers={"X-Profile-Id": str(other)}).status_code == 404
@@ -340,19 +348,20 @@ def test_get_taste_is_null_when_none_is_saved(client: TestClient) -> None:
 
 def test_discover_settings_default_save_and_belong_to_the_requesting_profile(client: TestClient) -> None:
     other = client.post("/api/profiles", json={"name": "Bob", "avatar": "🎹"}).json()["id"]
-    assert client.get("/api/discover-settings").json() == {"count": 4, "exploration": 50}
+    assert client.get("/api/discover-settings").json() == {"count": None, "exploration": None}
 
     saved = client.put("/api/discover-settings", json={"count": 8, "exploration": 20})
 
     assert (saved.status_code, saved.json()) == (200, {"count": 8, "exploration": 20})
     assert client.get("/api/discover-settings").json() == {"count": 8, "exploration": 20}
-    assert client.get("/api/discover-settings", headers={"X-Profile-Id": str(other)}).json() == {"count": 4, "exploration": 50}
+    assert client.get("/api/discover-settings", headers={"X-Profile-Id": str(other)}).json() == {"count": None, "exploration": None}
 
 
 def test_put_discover_settings_rejects_out_of_range_values(client: TestClient) -> None:
     assert client.put("/api/discover-settings", json={"count": 0, "exploration": 50}).status_code == 422
     assert client.put("/api/discover-settings", json={"count": 4, "exploration": 101}).status_code == 422
-    assert client.get("/api/discover-settings").json() == {"count": 4, "exploration": 50}
+    assert client.put("/api/discover-settings", json={"count": 4}).status_code == 422
+    assert client.get("/api/discover-settings").json() == {"count": None, "exploration": None}
 
 
 def test_app_settings_default_save_and_are_shared_by_every_profile(client: TestClient) -> None:
@@ -366,8 +375,10 @@ def test_app_settings_default_save_and_are_shared_by_every_profile(client: TestC
     assert client.get("/api/settings").json() == {"theme": "dark"}
 
 
-def test_put_app_settings_rejects_an_unknown_theme(client: TestClient) -> None:
+def test_put_app_settings_rejects_an_unknown_or_missing_theme(client: TestClient) -> None:
     assert client.put("/api/settings", json={"theme": "sepia"}).status_code == 422
+    assert client.put("/api/settings", json={"theme": None}).status_code == 422
+    assert client.put("/api/settings", json={}).status_code == 422
     assert client.get("/api/settings").json() == {"theme": None}
 
 
@@ -399,7 +410,7 @@ def test_put_taste_rejects_invalid_input_and_saves_nothing(client: TestClient) -
 def test_start_run_is_accepted_after_saving_a_taste(client: TestClient) -> None:
     client.put("/api/taste", json={"profile": {"liked_genres": ["Rock"]}})
 
-    assert client.post("/api/runs", json={}).status_code == 202
+    assert client.post("/api/runs", json={"count": 4, "exploration": 50}).status_code == 202
 
 
 def test_process_jobs_runs_a_download_job_for_its_model(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -462,7 +473,7 @@ def test_list_models_hides_a_stale_failure_once_the_model_is_downloaded(client: 
 
 
 def test_list_models_is_busy_while_a_job_is_unfinished(client: TestClient, models: SimpleNamespace) -> None:
-    job = api.Job(api.RunRequest())
+    job = api.Job(make_run_request())
     api.app.state.jobs["r1"] = job
     assert client.get("/api/models").json()["busy"] is True
 
@@ -520,7 +531,7 @@ def test_delete_model_removes_the_cached_files(client: TestClient, models: Simpl
 
 def test_delete_model_is_blocked_while_a_job_is_unfinished(client: TestClient, models: SimpleNamespace) -> None:
     models.downloaded.add("org/a")
-    api.app.state.jobs["r1"] = api.Job(api.RunRequest())
+    api.app.state.jobs["r1"] = api.Job(make_run_request())
 
     response = client.delete("/api/models/org/a")
 

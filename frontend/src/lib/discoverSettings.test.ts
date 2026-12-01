@@ -45,6 +45,20 @@ describe('discover settings', () => {
 		expect(discoverSettingsLoad.isLoading).toBe(false)
 	})
 
+	it('keeps the defaults when the profile has no saved settings', async () => {
+		getDiscoverSettingsMock.mockResolvedValue({
+			count: null,
+			exploration: null,
+		})
+		const { discoverSettings, discoverSettingsLoad, loadDiscoverSettings } =
+			await loadModule()
+
+		await loadDiscoverSettings()
+
+		expect(discoverSettings).toEqual({ count: 4, exploration: 50 })
+		expect(discoverSettingsLoad.isLoading).toBe(false)
+	})
+
 	it('keeps the defaults when the settings cannot be loaded', async () => {
 		getDiscoverSettingsMock.mockRejectedValue(new Error('Down'))
 		const { discoverSettings, discoverSettingsLoad, loadDiscoverSettings } =

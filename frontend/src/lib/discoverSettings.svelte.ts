@@ -8,6 +8,7 @@ import { toast } from 'svelte-sonner'
 
 export const MIN_COUNT = 1
 export const MAX_COUNT = 50
+// Used until the profile saves settings: the API has no defaults of its own.
 export const DEFAULT_COUNT = 4
 export const DEFAULT_EXPLORATION = 50
 
@@ -37,8 +38,10 @@ export async function loadDiscoverSettings() {
 	try {
 		const stored = await getDiscoverSettings()
 		if (generation !== loadGeneration) return
-		discoverSettings.count = clamp(stored.count, MIN_COUNT, MAX_COUNT)
-		discoverSettings.exploration = clamp(stored.exploration, 0, 100)
+		if (stored.count !== null)
+			discoverSettings.count = clamp(stored.count, MIN_COUNT, MAX_COUNT)
+		if (stored.exploration !== null)
+			discoverSettings.exploration = clamp(stored.exploration, 0, 100)
 	} catch {
 		// Discover still works with the values it has.
 	} finally {

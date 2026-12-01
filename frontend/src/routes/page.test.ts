@@ -62,7 +62,10 @@ vi.mock('#lib/run.svelte.js', () => ({
 	RUN_QUEUE_ORIGIN: 'run',
 }))
 
-import { resetDiscoverSettings } from '#lib/discoverSettings.svelte.js'
+import {
+	discoverSettingsLoad,
+	resetDiscoverSettings,
+} from '#lib/discoverSettings.svelte.js'
 import { modelCache } from '#lib/modelCache.svelte.js'
 import { run } from '#lib/run.svelte.js'
 import { clearTaste, saveTasteResult, taste } from '#lib/taste.svelte.js'
@@ -246,6 +249,18 @@ describe('discover page', () => {
 			)
 		)
 		expect(startNewRunMock).not.toHaveBeenCalled()
+	})
+
+	it('disables the settings while they are loading', async () => {
+		discoverSettingsLoad.isLoading = true
+		render(Page)
+		await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+
+		expect(screen.getByLabelText('More songs')).toBeDisabled()
+		expect(screen.getByLabelText('Fewer songs')).toBeDisabled()
+		expect(screen.getByRole('slider', { hidden: true })).toHaveAttribute(
+			'data-disabled'
+		)
 	})
 
 	it('shows a Cancel button only while a run is active and cancels the run', async () => {

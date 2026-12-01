@@ -6,8 +6,6 @@ from paths import get_data_dir
 from taste_profile import Taste, TasteProfile
 
 DB_FILE_NAME = "app.db"
-DEFAULT_SONG_COUNT = 4
-DEFAULT_EXPLORATION = 50
 
 
 def get_artist_key(artist: str) -> str:
@@ -76,12 +74,13 @@ class AppDb:
         return Taste(profile, row["updated_at"])
 
     def get_discover_settings(self, profile_id: int) -> dict:
+        # Both are None until saved; the frontend owns the defaults.
         with connect(self._path) as conn:
             row = conn.execute(
                 "SELECT song_count, exploration FROM discover_settings WHERE profile_id = ?", (profile_id,)
             ).fetchone()
         if row is None:
-            return {"count": DEFAULT_SONG_COUNT, "exploration": DEFAULT_EXPLORATION}
+            return {"count": None, "exploration": None}
         return {"count": row["song_count"], "exploration": row["exploration"]}
 
     def save_discover_settings(self, profile_id: int, count: int, exploration: int) -> dict:
@@ -95,11 +94,12 @@ class AppDb:
         return {"count": count, "exploration": exploration}
 
     def get_app_settings(self) -> dict:
+        # theme is None until one is chosen, which means follow the OS.
         with connect(self._path) as conn:
             row = conn.execute("SELECT theme FROM app_settings WHERE id = 1").fetchone()
         return {"theme": None if row is None else row["theme"]}
 
-    def save_app_settings(self, theme: str | None) -> dict:
+    def save_app_settings(self, theme: str) -> dict:
         with connect(self._path) as conn:
             conn.execute(
                 "INSERT INTO app_settings (id, theme) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET theme = excluded.theme",

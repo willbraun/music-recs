@@ -176,7 +176,10 @@ export interface DiscoverSettings {
 	exploration: number
 }
 
-export async function getDiscoverSettings(): Promise<DiscoverSettings> {
+// Both are null until the profile has saved settings; the caller then keeps its own defaults.
+export async function getDiscoverSettings(): Promise<{
+	[Key in keyof DiscoverSettings]: DiscoverSettings[Key] | null
+}> {
 	const response = await fetchForProfile('/api/discover-settings')
 	if (!response.ok)
 		throw new ApiError(await readErrorMessage(response), response.status)
@@ -202,13 +205,14 @@ export async function saveDiscoverSettings(
 	return response.json()
 }
 
+export type Theme = 'light' | 'dark'
+
 export interface AppSettings {
-	// null follows the OS theme.
-	theme: 'light' | 'dark' | null
+	theme: Theme
 }
 
-// App-wide, so no profile header.
-export async function getAppSettings(): Promise<AppSettings> {
+// App-wide, so no profile header. The theme is null until one is chosen, which follows the OS.
+export async function getAppSettings(): Promise<{ theme: Theme | null }> {
 	const response = await fetch('/api/settings')
 	if (!response.ok)
 		throw new ApiError(await readErrorMessage(response), response.status)
