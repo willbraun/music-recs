@@ -62,7 +62,7 @@
 <div class="flex flex-col gap-2">
 	<Label for={id}>{label}</Label>
 	<!-- The trigger fills the field behind the chips so remove buttons are not nested inside it. -->
-	<div class="relative min-h-9">
+	<div class="relative min-h-9 py-px">
 		<Popover.Root bind:open={isOpen}>
 			<Popover.Trigger>
 				{#snippet child({ props })}
@@ -70,7 +70,7 @@
 						{...props}
 						{id}
 						variant="outline"
-						class="absolute inset-0 h-full w-full justify-end px-2.5 font-normal"
+						class="absolute inset-0 h-full w-full justify-end bg-card px-2.5 font-normal"
 						role="combobox"
 						aria-expanded={isOpen}
 					>

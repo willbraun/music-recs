@@ -12,11 +12,9 @@
 <main class="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
 	<div class="flex flex-col gap-2">
 		<h1 class="text-3xl font-semibold tracking-tight">Taste</h1>
-		{#if taste.status === 'none'}
-			<p class="text-muted-foreground">
-				Enter your musical taste to get started
-			</p>
-		{/if}
+		<p class="text-muted-foreground">
+			Enter your musical preferences to guide recommendations.
+		</p>
 	</div>
 
 	{#if taste.status === 'loading'}

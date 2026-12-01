@@ -29,7 +29,11 @@
 	}
 >
 	<!-- Stacks above the taste modal, which renders later in the DOM at z-50. -->
-	<Dialog.Content showCloseButton={false} overlayClass="z-[60]" class="z-60">
+	<Dialog.Content
+		showCloseButton={false}
+		overlayClass="z-[60]"
+		wrapperClass="z-60"
+	>
 		<Dialog.Header>
 			<Dialog.Title>Discard unsaved changes?</Dialog.Title>
 			<Dialog.Description>

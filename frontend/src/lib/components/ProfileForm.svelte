@@ -146,6 +146,7 @@
 				maxlength={MAX_NAME_CHARS}
 				placeholder="Profile name"
 				autocomplete="off"
+				class="bg-card text-card-foreground"
 			/>
 		</div>
 	</div>
@@ -174,7 +175,7 @@
 			<Input
 				id="profile-avatar"
 				bind:value={avatar}
-				class="w-24 text-center text-lg"
+				class="w-24 bg-card text-center text-lg text-card-foreground"
 				autocomplete="off"
 				onbeforeinput={restrictAvatarInput}
 			/>

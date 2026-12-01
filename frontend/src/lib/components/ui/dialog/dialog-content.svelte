@@ -14,41 +14,51 @@
 		children,
 		showCloseButton = true,
 		overlayClass,
+		wrapperClass,
 		...restProps
 	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>
 		children: Snippet
 		showCloseButton?: boolean
 		overlayClass?: string
+		wrapperClass?: string
 	} = $props()
 </script>
 
 <DialogPortal {...portalProps}>
 	<Dialog.Overlay class={overlayClass} />
-	<DialogPrimitive.Content
-		bind:ref
-		data-slot="dialog-content"
+	<!-- Flex centering instead of translate: a translated, animated dialog can land on a different pixel when the animation ends in Safari. -->
+	<div
 		class={cn(
-			'fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-6 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
-			className
+			'pointer-events-none fixed inset-0 z-50 grid place-items-center',
+			wrapperClass
 		)}
-		{...restProps}
 	>
-		{@render children?.()}
-		{#if showCloseButton}
-			<DialogPrimitive.Close data-slot="dialog-close">
-				{#snippet child({ props })}
-					<Button
-						variant="ghost"
-						class="absolute top-4 right-4"
-						size="icon-sm"
-						{...props}
-					>
-						<XIcon />
-						<span class="sr-only">Close</span>
-					</Button>
-				{/snippet}
-			</DialogPrimitive.Close>
-		{/if}
-	</DialogPrimitive.Content>
+		<DialogPrimitive.Content
+			bind:ref
+			data-slot="dialog-content"
+			class={cn(
+				'pointer-events-auto relative grid w-full max-w-[calc(100%-2rem)] gap-6 rounded-xl bg-popover p-6 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+				className
+			)}
+			{...restProps}
+		>
+			{@render children?.()}
+			{#if showCloseButton}
+				<DialogPrimitive.Close data-slot="dialog-close">
+					{#snippet child({ props })}
+						<Button
+							variant="ghost"
+							class="absolute top-4 right-4"
+							size="icon-sm"
+							{...props}
+						>
+							<XIcon />
+							<span class="sr-only">Close</span>
+						</Button>
+					{/snippet}
+				</DialogPrimitive.Close>
+			{/if}
+		</DialogPrimitive.Content>
+	</div>
 </DialogPortal>

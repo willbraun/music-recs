@@ -69,13 +69,15 @@
 </script>
 
 <form class="flex flex-col gap-6" onsubmit={submitTaste}>
-	<div class="grid gap-4 sm:grid-cols-2">
-		<fieldset class="min-w-0 rounded-lg border p-4">
-			<legend class="px-2 text-lg font-medium">I like</legend>
-			<div class="flex flex-col gap-4">
-				{#if !hasLike}
-					<p class="text-sm text-muted-foreground">At least one is required</p>
-				{/if}
+	<fieldset class="flex min-w-0 flex-col gap-2">
+		<legend class="mb-2 text-lg font-medium">I like</legend>
+		<div
+			class="flex flex-col gap-4 rounded-lg border bg-card p-4 text-card-foreground"
+		>
+			{#if !hasLike}
+				<p class="text-sm text-muted-foreground">At least one is required</p>
+			{/if}
+			<div class="grid gap-4 sm:grid-cols-2">
 				<GenreCombobox
 					id="liked-genres"
 					label="Genres"
@@ -91,28 +93,30 @@
 					blockedMessage="Already in your dislikes"
 				/>
 			</div>
-		</fieldset>
+		</div>
+	</fieldset>
 
-		<fieldset class="min-w-0 rounded-lg border p-4">
-			<legend class="px-2 text-lg font-medium">I don't like</legend>
-			<div class="flex flex-col gap-4">
-				<GenreCombobox
-					id="disliked-genres"
-					label="Genres"
-					bind:selected={form.disliked_genres}
-					blocked={form.liked_genres}
-					blockedHint="In your likes"
-				/>
-				<TagInput
-					id="disliked-artists"
-					label="Artists"
-					bind:items={form.disliked_artists}
-					blocked={form.liked_artists}
-					blockedMessage="Already in your likes"
-				/>
-			</div>
-		</fieldset>
-	</div>
+	<fieldset class="flex min-w-0 flex-col gap-2">
+		<legend class="mb-2 text-lg font-medium">I don't like</legend>
+		<div
+			class="grid gap-4 rounded-lg border bg-card p-4 text-card-foreground sm:grid-cols-2"
+		>
+			<GenreCombobox
+				id="disliked-genres"
+				label="Genres"
+				bind:selected={form.disliked_genres}
+				blocked={form.liked_genres}
+				blockedHint="In your likes"
+			/>
+			<TagInput
+				id="disliked-artists"
+				label="Artists"
+				bind:items={form.disliked_artists}
+				blocked={form.liked_artists}
+				blockedMessage="Already in your likes"
+			/>
+		</div>
+	</fieldset>
 
 	<div class="flex flex-col gap-2">
 		<Label for="taste-notes" class="text-lg font-medium">Anything else</Label>
@@ -121,6 +125,7 @@
 			bind:value={form.notes}
 			placeholder="Era, mood, language, anything else"
 			maxlength={MAX_NOTES_CHARS}
+			class="bg-card text-card-foreground"
 		/>
 		<p class="text-right text-xs text-muted-foreground tabular-nums">
 			{form.notes.length}/{MAX_NOTES_CHARS}
