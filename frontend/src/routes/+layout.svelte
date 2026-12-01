@@ -49,7 +49,7 @@
 
 <svelte:document onclick={handleExternalLinkClick} />
 
-<ModeWatcher defaultMode="dark" />
+<ModeWatcher defaultMode="system" />
 <Toaster />
 <DiscardTasteDialog />
 <SwitchProfileDialog />

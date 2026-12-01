@@ -80,7 +80,6 @@
 				</Button>
 			{:else}
 				<Button
-					variant="outline"
 					size="sm"
 					disabled={update.status === 'checking'}
 					onclick={() => checkForUpdates()}

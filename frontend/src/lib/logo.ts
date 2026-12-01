@@ -15,11 +15,11 @@ export const LOGO_OUTLINES = [
 // Left and right edges of the highlighted tile, which the gradient spans.
 export const LOGO_GRADIENT = { x1: 54, x2: 94, from: '#ff6ac9', to: '#ffd95e' }
 
-// Highlighted tile with the sound bars as even-odd holes. Not a mask: masks get
-// rasterized (blurry) when the browser zooms.
-export const LOGO_TILE_PATH = [
-	'M62 6H86A8 8 0 0 1 94 14V38A8 8 0 0 1 86 46H62A8 8 0 0 1 54 38V14A8 8 0 0 1 62 6Z',
+// Highlighted tile and the solid black sound bars drawn on top of it.
+export const LOGO_TILE_OUTLINE_PATH =
+	'M62 6H86A8 8 0 0 1 94 14V38A8 8 0 0 1 86 46H62A8 8 0 0 1 54 38V14A8 8 0 0 1 62 6Z'
+export const LOGO_BAR_PATHS = [
 	'M59.5 29.5a3.5 3.5 0 0 1 7 0v8.5a3.5 3.5 0 0 1-7 0Z',
 	'M70.5 14a3.5 3.5 0 0 1 7 0v24a3.5 3.5 0 0 1-7 0Z',
 	'M81.5 21.75a3.5 3.5 0 0 1 7 0v16.25a3.5 3.5 0 0 1-7 0Z',
-].join(' ')
+]

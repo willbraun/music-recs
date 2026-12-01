@@ -3,10 +3,11 @@ import { execFileSync } from 'node:child_process'
 import { rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
+	LOGO_BAR_PATHS,
 	LOGO_GRADIENT,
 	LOGO_OUTLINES,
 	LOGO_STROKE_WIDTH,
-	LOGO_TILE_PATH,
+	LOGO_TILE_OUTLINE_PATH,
 	LOGO_VIEWBOX,
 } from '../src/lib/logo.ts'
 
@@ -17,6 +18,8 @@ const sourcePath = `${root}src-tauri/app-icon.svg`
 // Matches the dark theme's --background and --foreground.
 const BACKGROUND = '#0a0a0a'
 const FOREGROUND = '#fafafa'
+// Bars are drawn solid on top of the tile rather than cut out of it.
+const BAR_FILL = '#000000'
 
 // The plate fills the canvas edge to edge; only the rounded corners are transparent.
 const CANVAS = 1024
@@ -39,7 +42,8 @@ function buildAppIconSvg() {
 <rect x="${margin}" y="${margin}" width="${PLATE}" height="${PLATE}" rx="${PLATE_RADIUS}" fill="${BACKGROUND}"/>
 <g transform="translate(${center} ${center}) scale(${scale}) translate(${-(x + size / 2)} ${-(y + size / 2)})">
 <g fill="none" stroke="${FOREGROUND}" stroke-width="${LOGO_STROKE_WIDTH}">${outlines}</g>
-<path fill="url(#g)" fill-rule="evenodd" d="${LOGO_TILE_PATH}"/>
+<path fill="url(#g)" d="${LOGO_TILE_OUTLINE_PATH}"/>
+<path fill="${BAR_FILL}" d="${LOGO_BAR_PATHS.join(' ')}"/>
 </g>
 </svg>
 `

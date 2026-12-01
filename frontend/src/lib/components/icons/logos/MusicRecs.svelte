@@ -1,9 +1,10 @@
 <script lang="ts">
 	import {
+		LOGO_BAR_PATHS,
 		LOGO_GRADIENT,
 		LOGO_OUTLINES,
 		LOGO_STROKE_WIDTH,
-		LOGO_TILE_PATH,
+		LOGO_TILE_OUTLINE_PATH,
 		LOGO_VIEWBOX,
 	} from '#lib/logo.js'
 	import { cn } from '#lib/utils.js'
@@ -47,5 +48,8 @@
 		{/each}
 	</g>
 
-	<path fill="url(#{gradientId})" fill-rule="evenodd" d={LOGO_TILE_PATH} />
+	<path fill="url(#{gradientId})" d={LOGO_TILE_OUTLINE_PATH} />
+	{#each LOGO_BAR_PATHS as barPath (barPath)}
+		<path fill="#000" d={barPath} />
+	{/each}
 </svg>

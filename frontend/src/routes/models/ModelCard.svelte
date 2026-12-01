@@ -55,7 +55,7 @@
 </script>
 
 <section
-	class="flex flex-col gap-4 rounded-lg border p-5 text-sm"
+	class="flex flex-col gap-4 rounded-lg border bg-card p-5 text-sm text-card-foreground"
 	aria-labelledby="model-{info.id}-name"
 >
 	<div class="flex items-start justify-between gap-4">
@@ -106,7 +106,6 @@
 		<div>
 			<Button
 				type="button"
-				variant="outline"
 				aria-label="{download?.state === 'failed'
 					? 'Retry'
 					: 'Download'} {info.name}"
@@ -120,7 +119,6 @@
 		<div class="flex flex-wrap items-center gap-3">
 			<Button
 				type="button"
-				variant="outline"
 				aria-label="Remove {info.name}"
 				disabled={isBusy || isRemoving}
 				onclick={() => (isConfirmOpen = true)}

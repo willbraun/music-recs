@@ -15,6 +15,7 @@
 	import PlusIcon from '@lucide/svelte/icons/plus'
 	import MusicRecs from './icons/logos/MusicRecs.svelte'
 	import ProfileAvatar from './ProfileAvatar.svelte'
+	import ThemeMenu from './ThemeMenu.svelte'
 
 	const NAV_LINKS = [
 		{ href: '/', label: 'Discover' },
@@ -67,6 +68,7 @@
 					<ExternalLinkIcon aria-hidden="true" />
 				</Button>
 			{/if}
+			<ThemeMenu />
 			{#if activeProfile}
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger
