@@ -1,9 +1,9 @@
 <script lang="ts">
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
-	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw'
 	import { Button } from '#lib/components/ui/button/index.js'
 	import { MODELS } from '#lib/models.js'
 	import { checkForUpdates, RELEASES_URL, update } from '#lib/update.svelte.js'
+	import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
+	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw'
 
 	const LINK_CLASS =
 		'rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
@@ -85,7 +85,7 @@
 					disabled={update.status === 'checking'}
 					onclick={() => checkForUpdates()}
 				>
-					{update.status === 'checking' ? 'Checking...' : 'Check For Updates'}
+					{update.status === 'checking' ? 'Checking...' : 'Check for updates'}
 					<RefreshCwIcon
 						class={update.status === 'checking'
 							? 'animate-spin motion-reduce:animate-none'

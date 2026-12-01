@@ -90,7 +90,7 @@ describe('about page', () => {
 	it('checks for updates when the button is pressed', async () => {
 		render(Page)
 		await userEvent.click(
-			screen.getByRole('button', { name: 'Check For Updates' })
+			screen.getByRole('button', { name: 'Check for updates' })
 		)
 
 		expect(checkForUpdatesMock).toHaveBeenCalledTimes(1)
@@ -129,7 +129,7 @@ describe('about page', () => {
 		)
 		expect(link).toHaveAttribute('target', '_blank')
 		expect(
-			screen.queryByRole('button', { name: 'Check For Updates' })
+			screen.queryByRole('button', { name: 'Check for updates' })
 		).toBeNull()
 	})
 })
