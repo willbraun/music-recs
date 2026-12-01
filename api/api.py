@@ -8,7 +8,7 @@ import threading
 import uuid
 from contextlib import asynccontextmanager, closing
 from dataclasses import dataclass, field
-from typing import Annotated, Iterator
+from typing import Annotated, Iterator, Literal
 
 import uvicorn
 from appdb import DEFAULT_EXPLORATION, DEFAULT_SONG_COUNT, AppDb
@@ -27,7 +27,7 @@ from taste_profile import Taste, TasteProfile, normalize_taste
 # Dev: the API only serves /api and the frontend runs separately on Vite, which proxies /api here.
 # Packaged (see paths.get_frontend_dir): it also serves the built frontend, so the app has one http://localhost origin.
 # No authentication, bound to 127.0.0.1 only; LocalOnlyMiddleware rejects non-loopback Hosts and cross-origin requests.
-# Songs, taste, Discover settings and runs act for the profile in the X-Profile-Id header; models are shared by all profiles.
+# Songs, taste, Discover settings and runs act for the profile in the X-Profile-Id header; models and /api/settings (the theme) are shared by all profiles.
 # Errors are {"detail": ...}: a string for 400, 404, 409 and the taste 422, FastAPI's list of objects for other 422s.
 KEEPALIVE_SECONDS = 15
 DEFAULT_PAGE_SIZE = 50
@@ -39,6 +39,11 @@ logger = logging.getLogger(__name__)
 class DiscoverSettings(BaseModel):
     count: int = Field(DEFAULT_SONG_COUNT, ge=1, le=50)
     exploration: int = Field(DEFAULT_EXPLORATION, ge=0, le=100)
+
+
+class AppSettings(BaseModel):
+    # None follows the OS theme.
+    theme: Literal["light", "dark"] | None = None
 
 
 class RunRequest(DiscoverSettings):
@@ -274,6 +279,16 @@ def get_discover_settings(request: Request, profile_id: ProfileId) -> dict:
 def save_discover_settings(body: DiscoverSettings, request: Request, profile_id: ProfileId) -> dict:
     # Saving during a run is fine: a run gets its count and exploration in its own request.
     return request.app.state.appdb.save_discover_settings(profile_id, body.count, body.exploration)
+
+
+@app.get("/api/settings")
+def get_app_settings(request: Request) -> dict:
+    return request.app.state.appdb.get_app_settings()
+
+
+@app.put("/api/settings")
+def save_app_settings(body: AppSettings, request: Request) -> dict:
+    return request.app.state.appdb.save_app_settings(body.theme)
 
 
 def _serialize_taste(taste: Taste) -> dict:

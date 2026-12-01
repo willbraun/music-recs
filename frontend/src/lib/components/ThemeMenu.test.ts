@@ -1,8 +1,13 @@
 import { cleanup, render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { mode, resetMode, setMode, userPrefersMode } from 'mode-watcher'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import ThemeMenu from './ThemeMenu.svelte'
+
+vi.mock('#lib/api.js', () => ({
+	getAppSettings: vi.fn(),
+	saveAppSettings: vi.fn().mockResolvedValue({}),
+}))
 
 afterEach(() => {
 	cleanup()

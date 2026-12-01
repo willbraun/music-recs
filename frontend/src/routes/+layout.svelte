@@ -11,6 +11,7 @@
 	import { loadProfiles, profiles } from '#lib/profiles.svelte.js'
 	import { closeRunStream, resumeRun } from '#lib/run.svelte.js'
 	import { loadTaste } from '#lib/taste.svelte.js'
+	import { loadTheme } from '#lib/theme.svelte.js'
 	import { startAutoUpdateCheck } from '#lib/update.svelte.js'
 	import { goto } from '$app/navigation'
 	import { page } from '$app/state'
@@ -30,6 +31,7 @@
 	)
 
 	onMount(() => {
+		void loadTheme()
 		void loadProfiles().then(() => {
 			if (profiles.activeId === null) return
 			void loadTaste()

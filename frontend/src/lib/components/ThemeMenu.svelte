@@ -3,9 +3,8 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js'
 	import MoonIcon from '@lucide/svelte/icons/moon'
 	import SunIcon from '@lucide/svelte/icons/sun'
-	import { mode, setMode } from 'mode-watcher'
-
-	type ThemeChoice = 'light' | 'dark'
+	import { chooseTheme, type ThemeChoice } from '#lib/theme.svelte.js'
+	import { mode } from 'mode-watcher'
 
 	const THEME_OPTIONS = [
 		{ value: 'light', label: 'Light', icon: SunIcon },
@@ -30,7 +29,7 @@
 	<DropdownMenu.Content align="end" class="w-40">
 		<DropdownMenu.RadioGroup
 			value={current.value}
-			onValueChange={(value) => setMode(value as ThemeChoice)}
+			onValueChange={(value) => chooseTheme(value as ThemeChoice)}
 		>
 			{#each THEME_OPTIONS as option (option.value)}
 				{@const OptionIcon = option.icon}

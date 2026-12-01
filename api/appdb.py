@@ -16,7 +16,7 @@ def get_artist_key(artist: str) -> str:
 
 
 class AppDb:
-    """Profiles, and each profile's songs, taste and Discover settings. Schema changes go in api/migrations."""
+    """Profiles, each profile's songs, taste and Discover settings, and app-wide settings. Schema changes go in api/migrations."""
 
     def __init__(self, path: Path | None = None):
         path = path or get_data_dir() / DB_FILE_NAME
@@ -93,6 +93,19 @@ class AppDb:
                 (profile_id, count, exploration),
             )
         return {"count": count, "exploration": exploration}
+
+    def get_app_settings(self) -> dict:
+        with connect(self._path) as conn:
+            row = conn.execute("SELECT theme FROM app_settings WHERE id = 1").fetchone()
+        return {"theme": None if row is None else row["theme"]}
+
+    def save_app_settings(self, theme: str | None) -> dict:
+        with connect(self._path) as conn:
+            conn.execute(
+                "INSERT INTO app_settings (id, theme) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET theme = excluded.theme",
+                (theme,),
+            )
+        return {"theme": theme}
 
     def get_seen_ids(self, profile_id: int) -> set[str]:
         # Every analyzed song is stored, recommended or not, so searches skip by video_id alone.

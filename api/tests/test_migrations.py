@@ -21,9 +21,9 @@ def test_fresh_database_is_migrated_with_no_taste(tmp_path: Path) -> None:
     path = tmp_path / "app.db"
     AppDb(path)
 
-    assert [row[0] for row in _query(path, "SELECT version FROM schema_migrations")] == [20261010120000, 20261020120000, 20261128120000, 20261201140000]
+    assert [row[0] for row in _query(path, "SELECT version FROM schema_migrations")] == [20261010120000, 20261020120000, 20261128120000, 20261201140000, 20261201160000]
     tables = {row["name"] for row in _query(path, "SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert {"songs", "taste", "profiles", "discover_settings", "schema_migrations"} <= tables
+    assert {"songs", "taste", "profiles", "discover_settings", "app_settings", "schema_migrations"} <= tables
     assert AppDb(path).get_current_taste(PROFILE_ID) is None
 
 

@@ -202,6 +202,32 @@ export async function saveDiscoverSettings(
 	return response.json()
 }
 
+export interface AppSettings {
+	// null follows the OS theme.
+	theme: 'light' | 'dark' | null
+}
+
+// App-wide, so no profile header.
+export async function getAppSettings(): Promise<AppSettings> {
+	const response = await fetch('/api/settings')
+	if (!response.ok)
+		throw new ApiError(await readErrorMessage(response), response.status)
+	return response.json()
+}
+
+export async function saveAppSettings(
+	settings: AppSettings
+): Promise<AppSettings> {
+	const response = await fetch('/api/settings', {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(settings),
+	})
+	if (!response.ok)
+		throw new ApiError(await readErrorMessage(response), response.status)
+	return response.json()
+}
+
 export async function cancelRun(
 	id: string,
 	profileId: number | null = activeProfileId

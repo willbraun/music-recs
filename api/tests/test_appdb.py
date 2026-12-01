@@ -116,6 +116,16 @@ def test_each_profile_has_its_own_taste_and_songs(tmp_path: Path) -> None:
     assert db.get_seen_ids(3) == set()
 
 
+def test_app_settings_default_then_save_and_persist(tmp_path: Path) -> None:
+    db = AppDb(tmp_path / "app.db")
+    assert db.get_app_settings() == {"theme": None}
+
+    db.save_app_settings("dark")
+    db.save_app_settings("light")
+
+    assert AppDb(tmp_path / "app.db").get_app_settings() == {"theme": "light"}
+
+
 def test_discover_settings_default_then_save_and_stay_per_profile(tmp_path: Path) -> None:
     db = AppDb(tmp_path / "app.db")
     assert db.get_discover_settings(1) == {"count": 4, "exploration": 50}
