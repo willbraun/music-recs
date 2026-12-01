@@ -75,11 +75,13 @@ describe('taste page', () => {
 		expect(await screen.findByText('Electronic')).toBeInTheDocument()
 	})
 
-	it('shows the setup intro and an empty form when no taste is saved', () => {
+	it('shows the intro and an empty form when no taste is saved', () => {
 		render(Page)
 
 		expect(
-			screen.getByText('Enter your musical taste to get started')
+			screen.getByText(
+				'Enter your musical preferences to guide recommendations.'
+			)
 		).toBeInTheDocument()
 		expect(getSaveButton()).toBeDisabled()
 	})

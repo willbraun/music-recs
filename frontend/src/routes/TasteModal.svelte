@@ -75,60 +75,60 @@
 			>
 		</Dialog.Header>
 
-		<!-- {#if modelCache.status === 'ready' && !isReady} -->
-		<section
-			class="flex flex-col gap-3 rounded-lg border p-4"
-			aria-labelledby="model-prep-heading"
-		>
-			{#if downloads.length > 0}
-				<h3 id="model-prep-heading" class="font-medium">
-					Downloading models...
-				</h3>
-			{:else}
-				<h3 id="model-prep-heading" class="font-medium">
-					Recommended while you enter your musical taste
-				</h3>
-				<p class="text-muted-foreground">
-					Download the AI models needed to generate recommendations.
-					{#if size !== null}About {formatBytes(size)},
-					{/if}{' '}this may take a while.
-				</p>
-			{/if}
-			<ul class="flex flex-col gap-3" aria-label="Models to download">
-				{#each pendingModels as model (model.id)}
-					<li>
-						<ModelDownload
-							modelId={model.id}
-							download={model.download}
-							state={model.download?.state}
-						/>
-					</li>
-				{/each}
-			</ul>
-			{#if downloads.length > 0}
-				<p class="text-muted-foreground">
-					You can continue entering your musical taste while they download.
-				</p>
-			{:else}
-				{#each failures as item (item.id)}
-					<p class="text-destructive" role="alert">
-						{findModel(item.id).name}: {item.download?.error ??
-							'Download failed'}
+		{#if modelCache.status === 'ready' && !isReady}
+			<section
+				class="flex flex-col gap-3 rounded-lg border p-4"
+				aria-labelledby="model-prep-heading"
+			>
+				{#if downloads.length > 0}
+					<h3 id="model-prep-heading" class="font-medium">
+						Downloading models...
+					</h3>
+				{:else}
+					<h3 id="model-prep-heading" class="font-medium">
+						Recommended while you enter your musical taste
+					</h3>
+					<p class="text-muted-foreground">
+						Download the AI models needed to generate recommendations.
+						{#if size !== null}About {formatBytes(size)},
+						{/if}{' '}this may take a while.
 					</p>
-				{/each}
-				<div class="flex flex-wrap items-center gap-3">
-					<Button type="button" disabled={isStarting} onclick={startDownload}>
-						<DownloadIcon />
-						{failures.length > 0 ? 'Retry Download' : 'Download Models'}
-					</Button>
-				</div>
-			{/if}
-		</section>
-		<!-- {:else if isReady && hadMissingModels} -->
-		<p class="rounded-lg border p-4 font-medium" aria-live="polite">
-			Models ready
-		</p>
-		<!-- {/if} -->
+				{/if}
+				<ul class="flex flex-col gap-3" aria-label="Models to download">
+					{#each pendingModels as model (model.id)}
+						<li>
+							<ModelDownload
+								modelId={model.id}
+								download={model.download}
+								state={model.download?.state}
+							/>
+						</li>
+					{/each}
+				</ul>
+				{#if downloads.length > 0}
+					<p class="text-muted-foreground">
+						You can continue entering your musical taste while they download.
+					</p>
+				{:else}
+					{#each failures as item (item.id)}
+						<p class="text-destructive" role="alert">
+							{findModel(item.id).name}: {item.download?.error ??
+								'Download failed'}
+						</p>
+					{/each}
+					<div class="flex flex-wrap items-center gap-3">
+						<Button type="button" disabled={isStarting} onclick={startDownload}>
+							<DownloadIcon />
+							{failures.length > 0 ? 'Retry Download' : 'Download Models'}
+						</Button>
+					</div>
+				{/if}
+			</section>
+		{:else if isReady && hadMissingModels}
+			<p class="rounded-lg border p-4 font-medium" aria-live="polite">
+				Models ready
+			</p>
+		{/if}
 
 		<TasteForm saveLabel="Save" onsaved={() => (open = false)} />
 	</Dialog.Content>
