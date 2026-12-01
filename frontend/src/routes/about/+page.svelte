@@ -66,6 +66,15 @@
 			>
 				MIT License</a
 			>
+			·
+			<a
+				class={LINK_CLASS}
+				href="https://github.com/willbraun/music-recs"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				GitHub</a
+			>
 		</p>
 		<div class="flex flex-wrap items-center gap-3 text-sm">
 			{#if update.latestVersion}

@@ -46,6 +46,17 @@ describe('about page', () => {
 		)
 	})
 
+	it('links to the author GitHub profile', () => {
+		render(Page)
+
+		const link = screen.getByRole('link', { name: 'GitHub' })
+		expect(link).toHaveAttribute(
+			'href',
+			'https://github.com/willbraun/music-recs'
+		)
+		expect(link).toHaveAttribute('target', '_blank')
+	})
+
 	it('lists the system requirements', () => {
 		render(Page)
 		const section = screen.getByRole('region', { name: 'System Requirements' })

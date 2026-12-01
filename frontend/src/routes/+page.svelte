@@ -5,6 +5,7 @@
 	import { Slider } from '#lib/components/ui/slider/index.js'
 	import {
 		discoverSettings,
+		discoverSettingsLoad,
 		MAX_COUNT,
 		MIN_COUNT,
 		setDiscoverCount,
@@ -18,6 +19,7 @@
 	} from '#lib/modelCache.svelte.js'
 	import { playSong } from '#lib/player.svelte.js'
 	import {
+		cancelCurrentRun,
 		run,
 		RUN_QUEUE_ORIGIN,
 		startNewRun,
@@ -97,7 +99,7 @@
 
 	function submitRun(event: SubmitEvent) {
 		event.preventDefault()
-		if (isRunActive || isDownloading) return
+		if (isRunActive || isDownloading || discoverSettingsLoad.isLoading) return
 		isFirstRun = false
 		void startNewRun(discoverSettings.count, discoverSettings.exploration)
 	}
@@ -134,83 +136,98 @@
 			</Button>
 		{:else}
 			<form class="relative flex items-center gap-2" onsubmit={submitRun}>
-				<Button type="submit" size="lg" disabled={isRunActive || isDownloading}>
+				<Button
+					type="submit"
+					size="lg"
+					disabled={isRunActive ||
+						isDownloading ||
+						discoverSettingsLoad.isLoading}
+				>
 					<SparklesIcon />
 					{#if isRunActive}Finding music...{:else if isDownloading}Getting
 						ready...{:else}Find new music{/if}
 				</Button>
 
-				<Popover.Root>
-					<Popover.Trigger
-						type="button"
-						class={`${buttonVariants({ variant: 'outline', size: 'icon-lg' })} absolute -right-12`}
-						aria-label="Settings"
-					>
-						<SettingsIcon />
-					</Popover.Trigger>
-					<Popover.Content class="flex w-72 flex-col gap-5" align="start">
-						<div
-							class="flex items-center justify-between gap-4"
-							role="group"
-							aria-label="Number of songs"
+				<div class="absolute left-full ml-2 flex items-center gap-2">
+					<Popover.Root>
+						<Popover.Trigger
+							type="button"
+							class={buttonVariants({ variant: 'outline', size: 'icon-lg' })}
+							aria-label="Settings"
 						>
-							<span class="text-sm font-medium">Songs:</span>
-							<div class="flex items-center gap-3">
-								<Button
-									type="button"
-									variant="outline"
-									size="icon"
-									aria-label="Fewer songs"
-									disabled={isRunActive || discoverSettings.count <= MIN_COUNT}
-									onclick={() => setDiscoverCount(discoverSettings.count - 1)}
-								>
-									<MinusIcon />
-								</Button>
-								<output
-									class="w-8 text-center text-lg font-semibold tabular-nums"
-									aria-label="Songs to find">{discoverSettings.count}</output
-								>
-								<Button
-									type="button"
-									variant="outline"
-									size="icon"
-									aria-label="More songs"
-									disabled={isRunActive || discoverSettings.count >= MAX_COUNT}
-									onclick={() => setDiscoverCount(discoverSettings.count + 1)}
-								>
-									<PlusIcon />
-								</Button>
+							<SettingsIcon />
+						</Popover.Trigger>
+						<Popover.Content class="flex w-72 flex-col gap-5" align="start">
+							<div
+								class="flex items-center justify-between gap-4"
+								role="group"
+								aria-label="Number of songs"
+							>
+								<span class="text-sm font-medium">Songs:</span>
+								<div class="flex items-center gap-3">
+									<Button
+										type="button"
+										variant="outline"
+										size="icon"
+										aria-label="Fewer songs"
+										disabled={discoverSettings.count <= MIN_COUNT}
+										onclick={() => setDiscoverCount(discoverSettings.count - 1)}
+									>
+										<MinusIcon />
+									</Button>
+									<output
+										class="w-8 text-center text-lg font-semibold tabular-nums"
+										aria-label="Songs to find">{discoverSettings.count}</output
+									>
+									<Button
+										type="button"
+										variant="outline"
+										size="icon"
+										aria-label="More songs"
+										disabled={discoverSettings.count >= MAX_COUNT}
+										onclick={() => setDiscoverCount(discoverSettings.count + 1)}
+									>
+										<PlusIcon />
+									</Button>
+								</div>
 							</div>
-						</div>
 
-						<div class="flex flex-col gap-3">
-							<div class="flex items-center justify-between text-sm">
-								<span id="exploration-label" class="font-medium"
-									>Exploration</span
-								>
-								<output
-									class="text-muted-foreground tabular-nums"
-									aria-label="Exploration level"
-									>{discoverSettings.exploration}%</output
-								>
+							<div class="flex flex-col gap-3">
+								<div class="flex items-center justify-between text-sm">
+									<span id="exploration-label" class="font-medium"
+										>Exploration</span
+									>
+									<output
+										class="text-muted-foreground tabular-nums"
+										aria-label="Exploration level"
+										>{discoverSettings.exploration}%</output
+									>
+								</div>
+								<Slider
+									type="single"
+									min={0}
+									max={100}
+									step={1}
+									value={discoverSettings.exploration}
+									onValueChange={setDiscoverExploration}
+									aria-labelledby="exploration-label"
+								/>
+								<div class="flex justify-between text-xs text-muted-foreground">
+									<span>Familiar</span>
+									<span>Adventurous</span>
+								</div>
 							</div>
-							<Slider
-								type="single"
-								min={0}
-								max={100}
-								step={1}
-								value={discoverSettings.exploration}
-								onValueChange={setDiscoverExploration}
-								disabled={isRunActive}
-								aria-labelledby="exploration-label"
-							/>
-							<div class="flex justify-between text-xs text-muted-foreground">
-								<span>Familiar</span>
-								<span>Adventurous</span>
-							</div>
-						</div>
-					</Popover.Content>
-				</Popover.Root>
+						</Popover.Content>
+					</Popover.Root>
+					{#if isRunActive}
+						<Button
+							type="button"
+							variant="outline"
+							size="lg"
+							onclick={cancelCurrentRun}>Cancel</Button
+						>
+					{/if}
+				</div>
 			</form>
 
 			<p class="min-h-6 text-muted-foreground" aria-live="polite">

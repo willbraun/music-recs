@@ -338,6 +338,23 @@ def test_get_taste_is_null_when_none_is_saved(client: TestClient) -> None:
     assert (response.status_code, response.json()) == (200, None)
 
 
+def test_discover_settings_default_save_and_belong_to_the_requesting_profile(client: TestClient) -> None:
+    other = client.post("/api/profiles", json={"name": "Bob", "avatar": "🎹"}).json()["id"]
+    assert client.get("/api/discover-settings").json() == {"count": 4, "exploration": 50}
+
+    saved = client.put("/api/discover-settings", json={"count": 8, "exploration": 20})
+
+    assert (saved.status_code, saved.json()) == (200, {"count": 8, "exploration": 20})
+    assert client.get("/api/discover-settings").json() == {"count": 8, "exploration": 20}
+    assert client.get("/api/discover-settings", headers={"X-Profile-Id": str(other)}).json() == {"count": 4, "exploration": 50}
+
+
+def test_put_discover_settings_rejects_out_of_range_values(client: TestClient) -> None:
+    assert client.put("/api/discover-settings", json={"count": 0, "exploration": 50}).status_code == 422
+    assert client.put("/api/discover-settings", json={"count": 4, "exploration": 101}).status_code == 422
+    assert client.get("/api/discover-settings").json() == {"count": 4, "exploration": 50}
+
+
 def test_put_taste_saves_normalizes_and_renders_the_text(client: TestClient) -> None:
     body = {"profile": {"liked_genres": [" Rock ", "rock"], "liked_artists": ["Flume"], "notes": "a\nb"}}
 

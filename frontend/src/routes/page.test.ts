@@ -11,25 +11,30 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const {
+	cancelCurrentRunMock,
 	startNewRunMock,
 	playSongMock,
 	watchModelCacheMock,
 	downloadMissingModelsMock,
 	getTasteMock,
 	saveTasteMock,
+	saveDiscoverSettingsMock,
 } = vi.hoisted(() => ({
+	cancelCurrentRunMock: vi.fn(),
 	startNewRunMock: vi.fn(),
 	playSongMock: vi.fn(),
 	watchModelCacheMock: vi.fn(),
 	downloadMissingModelsMock: vi.fn(),
 	getTasteMock: vi.fn(),
 	saveTasteMock: vi.fn(),
+	saveDiscoverSettingsMock: vi.fn(),
 }))
 
 vi.mock('#lib/api.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/api.js')>()),
 	getTaste: getTasteMock,
 	saveTaste: saveTasteMock,
+	saveDiscoverSettings: saveDiscoverSettingsMock,
 }))
 
 vi.mock('#lib/modelCache.svelte.js', async (importOriginal) => ({
@@ -53,15 +58,11 @@ vi.mock('#lib/run.svelte.js', () => ({
 		error: null,
 	},
 	startNewRun: startNewRunMock,
+	cancelCurrentRun: cancelCurrentRunMock,
 	RUN_QUEUE_ORIGIN: 'run',
 }))
 
-import {
-	DEFAULT_COUNT,
-	DEFAULT_EXPLORATION,
-	setDiscoverCount,
-	setDiscoverExploration,
-} from '#lib/discoverSettings.svelte.js'
+import { resetDiscoverSettings } from '#lib/discoverSettings.svelte.js'
 import { modelCache } from '#lib/modelCache.svelte.js'
 import { run } from '#lib/run.svelte.js'
 import { clearTaste, saveTasteResult, taste } from '#lib/taste.svelte.js'
@@ -107,8 +108,7 @@ function makeActiveDownload(
 }
 
 beforeEach(() => {
-	setDiscoverCount(DEFAULT_COUNT)
-	setDiscoverExploration(DEFAULT_EXPLORATION)
+	resetDiscoverSettings()
 	run.phase = 'idle'
 	run.status = ''
 	run.cards = []
@@ -117,6 +117,7 @@ beforeEach(() => {
 	downloadMissingModelsMock.mockReset()
 	getTasteMock.mockReset()
 	saveTasteMock.mockReset()
+	saveDiscoverSettingsMock.mockReset().mockResolvedValue({})
 	watchModelCacheMock.mockReset().mockReturnValue(() => {})
 	saveTasteResult(savedTaste)
 	modelCache.status = 'ready'
@@ -224,16 +225,39 @@ describe('discover page', () => {
 		expect(fewer).toBeDisabled()
 	})
 
-	it('disables the controls while a run is active', async () => {
-		run.phase = 'preparing'
+	it('keeps the settings editable while a run is active and saves them', async () => {
+		run.phase = 'streaming'
 		render(Page)
 		await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
 
 		expect(
 			screen.getByRole('button', { name: 'Finding music...' })
 		).toBeDisabled()
-		expect(screen.getByLabelText('Fewer songs')).toBeDisabled()
-		expect(screen.getByLabelText('More songs')).toBeDisabled()
+		await userEvent.click(screen.getByLabelText('More songs'))
+		await fireEvent.keyDown(screen.getByRole('slider', { hidden: true }), {
+			key: 'ArrowRight',
+		})
+
+		expect(screen.getByLabelText('Songs to find')).toHaveTextContent('5')
+		await waitFor(() =>
+			expect(saveDiscoverSettingsMock).toHaveBeenLastCalledWith(
+				{ count: 5, exploration: 51 },
+				null
+			)
+		)
+		expect(startNewRunMock).not.toHaveBeenCalled()
+	})
+
+	it('shows a Cancel button only while a run is active and cancels the run', async () => {
+		const { unmount } = render(Page)
+		expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+		unmount()
+
+		run.phase = 'streaming'
+		render(Page)
+		await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+		expect(cancelCurrentRunMock).toHaveBeenCalledOnce()
 	})
 
 	it('shows the status text', () => {

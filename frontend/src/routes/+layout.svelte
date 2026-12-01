@@ -5,6 +5,7 @@
 	import SwitchProfileDialog from '#lib/components/SwitchProfileDialog.svelte'
 	import { Button } from '#lib/components/ui/button/index.js'
 	import { Toaster } from '#lib/components/ui/sonner/index.js'
+	import { loadDiscoverSettings } from '#lib/discoverSettings.svelte.js'
 	import { handleExternalLinkClick } from '#lib/links.js'
 	import { player } from '#lib/player.svelte.js'
 	import { loadProfiles, profiles } from '#lib/profiles.svelte.js'
@@ -32,6 +33,7 @@
 		void loadProfiles().then(() => {
 			if (profiles.activeId === null) return
 			void loadTaste()
+			void loadDiscoverSettings()
 			resumeRun()
 		})
 		return startAutoUpdateCheck()

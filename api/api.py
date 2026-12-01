@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Annotated, Iterator
 
 import uvicorn
-from appdb import AppDb
+from appdb import DEFAULT_EXPLORATION, DEFAULT_SONG_COUNT, AppDb
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -27,7 +27,7 @@ from taste_profile import Taste, TasteProfile, normalize_taste
 # Dev: the API only serves /api and the frontend runs separately on Vite, which proxies /api here.
 # Packaged (see paths.get_frontend_dir): it also serves the built frontend, so the app has one http://localhost origin.
 # No authentication, bound to 127.0.0.1 only; LocalOnlyMiddleware rejects non-loopback Hosts and cross-origin requests.
-# Songs, taste and runs act for the profile in the X-Profile-Id header; models are shared by all profiles.
+# Songs, taste, Discover settings and runs act for the profile in the X-Profile-Id header; models are shared by all profiles.
 # Errors are {"detail": ...}: a string for 400, 404, 409 and the taste 422, FastAPI's list of objects for other 422s.
 KEEPALIVE_SECONDS = 15
 DEFAULT_PAGE_SIZE = 50
@@ -36,9 +36,13 @@ MAX_LOG_BYTES = 5_000_000
 logger = logging.getLogger(__name__)
 
 
-class RunRequest(BaseModel):
-    count: int = Field(4, ge=1, le=50)
-    exploration: int = Field(50, ge=0, le=100)
+class DiscoverSettings(BaseModel):
+    count: int = Field(DEFAULT_SONG_COUNT, ge=1, le=50)
+    exploration: int = Field(DEFAULT_EXPLORATION, ge=0, le=100)
+
+
+class RunRequest(DiscoverSettings):
+    pass
 
 
 class TasteRequest(BaseModel):
@@ -259,6 +263,17 @@ def list_songs(
     # A page past the last returns items: [] with the correct total.
     items = appdb.list_songs(profile_id, limit=page_size, offset=(page - 1) * page_size)
     return {"items": items, "total": appdb.count_songs(profile_id), "page": page, "page_size": page_size}
+
+
+@app.get("/api/discover-settings")
+def get_discover_settings(request: Request, profile_id: ProfileId) -> dict:
+    return request.app.state.appdb.get_discover_settings(profile_id)
+
+
+@app.put("/api/discover-settings")
+def save_discover_settings(body: DiscoverSettings, request: Request, profile_id: ProfileId) -> dict:
+    # Saving during a run is fine: a run gets its count and exploration in its own request.
+    return request.app.state.appdb.save_discover_settings(profile_id, body.count, body.exploration)
 
 
 def _serialize_taste(taste: Taste) -> dict:

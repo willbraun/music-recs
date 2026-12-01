@@ -116,12 +116,26 @@ def test_each_profile_has_its_own_taste_and_songs(tmp_path: Path) -> None:
     assert db.get_seen_ids(3) == set()
 
 
+def test_discover_settings_default_then_save_and_stay_per_profile(tmp_path: Path) -> None:
+    db = AppDb(tmp_path / "app.db")
+    assert db.get_discover_settings(1) == {"count": 4, "exploration": 50}
+
+    db.save_discover_settings(1, 7, 80)
+    db.save_discover_settings(1, 9, 10)
+    db.save_discover_settings(2, 2, 100)
+
+    assert db.get_discover_settings(1) == {"count": 9, "exploration": 10}
+    assert db.get_discover_settings(2) == {"count": 2, "exploration": 100}
+    assert db.get_discover_settings(3) == {"count": 4, "exploration": 50}
+
+
 def test_profiles_are_added_updated_listed_and_deleted_with_their_data(tmp_path: Path) -> None:
     db = AppDb(tmp_path / "app.db")
     first = db.add_profile("Ann", "🎸")
     second = db.add_profile("Bob", "🎹")
     db.save_taste(second["id"], TasteProfile(liked_genres=["Jazz"]))
     db.add_song(second["id"], "abc", "T", "A", "u", True, 0.9, "q")
+    db.save_discover_settings(second["id"], 9, 10)
 
     assert db.update_profile(first["id"], "Anna", "🎤") == {"id": first["id"], "name": "Anna", "avatar": "🎤"}
     assert db.update_profile(99, "X", "🎤") is None
@@ -131,6 +145,7 @@ def test_profiles_are_added_updated_listed_and_deleted_with_their_data(tmp_path:
     assert db.get_profile(second["id"]) is None
     assert db.get_current_taste(second["id"]) is None
     assert db.count_songs(second["id"]) == 0
+    assert db.get_discover_settings(second["id"]) == {"count": 4, "exploration": 50}
 
 
 def test_get_recommended_artist_counts_groups_lead_artists_and_ignores_rejected_songs(tmp_path: Path) -> None:

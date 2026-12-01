@@ -7,6 +7,8 @@ const {
 	stopPlayerMock,
 	clearTasteMock,
 	loadTasteMock,
+	resetDiscoverSettingsMock,
+	loadDiscoverSettingsMock,
 } = vi.hoisted(() => ({
 	resetRunMock: vi.fn(),
 	isRunActiveMock: vi.fn(() => false),
@@ -14,12 +16,18 @@ const {
 	stopPlayerMock: vi.fn(),
 	clearTasteMock: vi.fn(),
 	loadTasteMock: vi.fn(),
+	resetDiscoverSettingsMock: vi.fn(),
+	loadDiscoverSettingsMock: vi.fn(),
 }))
 
 vi.mock('#lib/run.svelte.js', () => ({
 	resetRun: resetRunMock,
 	isRunActive: isRunActiveMock,
 	cancelCurrentRun: cancelCurrentRunMock,
+}))
+vi.mock('#lib/discoverSettings.svelte.js', () => ({
+	resetDiscoverSettings: resetDiscoverSettingsMock,
+	loadDiscoverSettings: loadDiscoverSettingsMock,
 }))
 vi.mock('#lib/player.svelte.js', () => ({ stopPlayer: stopPlayerMock }))
 vi.mock('#lib/taste.svelte.js', () => ({
@@ -88,7 +96,7 @@ describe('profiles', () => {
 		expect(store.profiles.error).toBe('Down')
 	})
 
-	it('switches profiles by clearing the old state and reloading the taste', async () => {
+	it('switches profiles by clearing the old state and reloading the taste and settings', async () => {
 		const { store } = await loadModule()
 		store.profiles.items = [ANN, BOB]
 
@@ -99,7 +107,9 @@ describe('profiles', () => {
 		expect(resetRunMock).toHaveBeenCalled()
 		expect(stopPlayerMock).toHaveBeenCalled()
 		expect(clearTasteMock).toHaveBeenCalled()
+		expect(resetDiscoverSettingsMock).toHaveBeenCalled()
 		expect(loadTasteMock).toHaveBeenCalledOnce()
+		expect(loadDiscoverSettingsMock).toHaveBeenCalledOnce()
 	})
 
 	it('does nothing when the active profile is selected again', async () => {

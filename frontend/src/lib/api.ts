@@ -171,6 +171,37 @@ export async function saveTaste(profile: TasteProfile): Promise<Taste> {
 	return response.json()
 }
 
+export interface DiscoverSettings {
+	count: number
+	exploration: number
+}
+
+export async function getDiscoverSettings(): Promise<DiscoverSettings> {
+	const response = await fetchForProfile('/api/discover-settings')
+	if (!response.ok)
+		throw new ApiError(await readErrorMessage(response), response.status)
+	return response.json()
+}
+
+// The profile is passed explicitly so a save queued before a profile switch still lands on its own profile.
+export async function saveDiscoverSettings(
+	settings: DiscoverSettings,
+	profileId: number | null = activeProfileId
+): Promise<DiscoverSettings> {
+	const response = await fetchForProfile(
+		'/api/discover-settings',
+		{
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(settings),
+		},
+		profileId
+	)
+	if (!response.ok)
+		throw new ApiError(await readErrorMessage(response), response.status)
+	return response.json()
+}
+
 export async function cancelRun(
 	id: string,
 	profileId: number | null = activeProfileId

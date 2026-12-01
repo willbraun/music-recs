@@ -6,6 +6,8 @@ from paths import get_data_dir
 from taste_profile import Taste, TasteProfile
 
 DB_FILE_NAME = "app.db"
+DEFAULT_SONG_COUNT = 4
+DEFAULT_EXPLORATION = 50
 
 
 def get_artist_key(artist: str) -> str:
@@ -14,7 +16,7 @@ def get_artist_key(artist: str) -> str:
 
 
 class AppDb:
-    """Profiles, and each profile's songs and taste. Schema changes go in api/migrations."""
+    """Profiles, and each profile's songs, taste and Discover settings. Schema changes go in api/migrations."""
 
     def __init__(self, path: Path | None = None):
         path = path or get_data_dir() / DB_FILE_NAME
@@ -52,6 +54,7 @@ class AppDb:
         with connect(self._path) as conn:
             conn.execute("DELETE FROM songs WHERE profile_id = ?", (profile_id,))
             conn.execute("DELETE FROM taste WHERE profile_id = ?", (profile_id,))
+            conn.execute("DELETE FROM discover_settings WHERE profile_id = ?", (profile_id,))
             return conn.execute("DELETE FROM profiles WHERE id = ?", (profile_id,)).rowcount > 0
 
     def get_current_taste(self, profile_id: int) -> Taste | None:
@@ -71,6 +74,25 @@ class AppDb:
             )
             row = conn.execute("SELECT updated_at FROM taste WHERE profile_id = ?", (profile_id,)).fetchone()
         return Taste(profile, row["updated_at"])
+
+    def get_discover_settings(self, profile_id: int) -> dict:
+        with connect(self._path) as conn:
+            row = conn.execute(
+                "SELECT song_count, exploration FROM discover_settings WHERE profile_id = ?", (profile_id,)
+            ).fetchone()
+        if row is None:
+            return {"count": DEFAULT_SONG_COUNT, "exploration": DEFAULT_EXPLORATION}
+        return {"count": row["song_count"], "exploration": row["exploration"]}
+
+    def save_discover_settings(self, profile_id: int, count: int, exploration: int) -> dict:
+        with connect(self._path) as conn:
+            conn.execute(
+                "INSERT INTO discover_settings (profile_id, song_count, exploration) VALUES (?, ?, ?) "
+                "ON CONFLICT (profile_id) DO UPDATE SET song_count = excluded.song_count, "
+                "exploration = excluded.exploration",
+                (profile_id, count, exploration),
+            )
+        return {"count": count, "exploration": exploration}
 
     def get_seen_ids(self, profile_id: int) -> set[str]:
         # Every analyzed song is stored, recommended or not, so searches skip by video_id alone.

@@ -7,6 +7,10 @@ import {
 	type Profile,
 	type ProfileInput,
 } from '#lib/api.js'
+import {
+	loadDiscoverSettings,
+	resetDiscoverSettings,
+} from '#lib/discoverSettings.svelte.js'
 import { stopPlayer } from '#lib/player.svelte.js'
 import { cancelCurrentRun, isRunActive, resetRun } from '#lib/run.svelte.js'
 import { clearTaste, loadTaste } from '#lib/taste.svelte.js'
@@ -56,6 +60,7 @@ function setActiveId(id: number | null) {
 function resetProfileState() {
 	resetRun()
 	stopPlayer()
+	resetDiscoverSettings()
 	clearTaste()
 }
 
@@ -79,6 +84,7 @@ export function selectProfile(id: number) {
 	resetProfileState()
 	setActiveId(id)
 	void loadTaste()
+	void loadDiscoverSettings()
 }
 
 export async function addProfile(input: ProfileInput): Promise<Profile> {
