@@ -7,8 +7,9 @@ const {
 	stopPlayerMock,
 	clearTasteMock,
 	loadTasteMock,
-	resetDiscoverSettingsMock,
-	loadDiscoverSettingsMock,
+	resetProfileSettingsMock,
+	loadProfileSettingsMock,
+	saveCurrentThemeForProfileMock,
 } = vi.hoisted(() => ({
 	resetRunMock: vi.fn(),
 	isRunActiveMock: vi.fn(() => false),
@@ -16,8 +17,9 @@ const {
 	stopPlayerMock: vi.fn(),
 	clearTasteMock: vi.fn(),
 	loadTasteMock: vi.fn(),
-	resetDiscoverSettingsMock: vi.fn(),
-	loadDiscoverSettingsMock: vi.fn(),
+	resetProfileSettingsMock: vi.fn(),
+	loadProfileSettingsMock: vi.fn(),
+	saveCurrentThemeForProfileMock: vi.fn(),
 }))
 
 vi.mock('#lib/run.svelte.js', () => ({
@@ -25,9 +27,10 @@ vi.mock('#lib/run.svelte.js', () => ({
 	isRunActive: isRunActiveMock,
 	cancelCurrentRun: cancelCurrentRunMock,
 }))
-vi.mock('#lib/discoverSettings.svelte.js', () => ({
-	resetDiscoverSettings: resetDiscoverSettingsMock,
-	loadDiscoverSettings: loadDiscoverSettingsMock,
+vi.mock('#lib/profileSettings.svelte.js', () => ({
+	resetProfileSettings: resetProfileSettingsMock,
+	loadProfileSettings: loadProfileSettingsMock,
+	saveCurrentThemeForProfile: saveCurrentThemeForProfileMock,
 }))
 vi.mock('#lib/player.svelte.js', () => ({ stopPlayer: stopPlayerMock }))
 vi.mock('#lib/taste.svelte.js', () => ({
@@ -107,9 +110,9 @@ describe('profiles', () => {
 		expect(resetRunMock).toHaveBeenCalled()
 		expect(stopPlayerMock).toHaveBeenCalled()
 		expect(clearTasteMock).toHaveBeenCalled()
-		expect(resetDiscoverSettingsMock).toHaveBeenCalled()
+		expect(resetProfileSettingsMock).toHaveBeenCalled()
 		expect(loadTasteMock).toHaveBeenCalledOnce()
-		expect(loadDiscoverSettingsMock).toHaveBeenCalledOnce()
+		expect(loadProfileSettingsMock).toHaveBeenCalledOnce()
 	})
 
 	it('does nothing when the active profile is selected again', async () => {
@@ -148,6 +151,7 @@ describe('profiles', () => {
 		vi.stubGlobal('fetch', respondWith(BOB, 201))
 		await store.addProfile({ name: 'Bob', avatar: '🎹' })
 		expect(store.profiles.items).toEqual([ANN, BOB])
+		expect(saveCurrentThemeForProfileMock).toHaveBeenCalledWith(2)
 
 		vi.stubGlobal('fetch', respondWith({ ...BOB, name: 'Bobby' }))
 		await store.saveProfile(2, { name: 'Bobby', avatar: '🎹' })

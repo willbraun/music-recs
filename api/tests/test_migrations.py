@@ -17,14 +17,53 @@ def _query(path: Path, sql: str, params: tuple = ()) -> list[sqlite3.Row]:
         conn.close()
 
 
+def _migrate_before_profile_settings(tmp_path: Path, path: Path) -> sqlite3.Connection:
+    before = tmp_path / "migrations"
+    before.mkdir()
+    for migration in sorted(MIGRATIONS_DIR.glob("*.sql")):
+        if migration.name < "20261202120000":
+            (before / migration.name).write_text(migration.read_text())
+    conn = sqlite3.connect(path)
+    apply_migrations(conn, before)
+    return conn
+
+
 def test_fresh_database_is_migrated_with_no_taste(tmp_path: Path) -> None:
     path = tmp_path / "app.db"
     AppDb(path)
 
-    assert [row[0] for row in _query(path, "SELECT version FROM schema_migrations")] == [20261010120000, 20261020120000, 20261128120000, 20261201140000, 20261201160000]
+    assert [row[0] for row in _query(path, "SELECT version FROM schema_migrations")] == [20261010120000, 20261020120000, 20261128120000, 20261201140000, 20261201160000, 20261202120000]
     tables = {row["name"] for row in _query(path, "SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert {"songs", "taste", "profiles", "discover_settings", "app_settings", "schema_migrations"} <= tables
+    assert {"songs", "taste", "profiles", "profile_settings", "schema_migrations"} <= tables
+    assert not {"discover_settings", "app_settings"} & tables
     assert AppDb(path).get_current_taste(PROFILE_ID) is None
+
+
+def test_profile_settings_migration_gives_every_profile_the_app_theme_and_keeps_discover_settings(tmp_path: Path) -> None:
+    path = tmp_path / "app.db"
+    conn = _migrate_before_profile_settings(tmp_path, path)
+    conn.execute("INSERT INTO profiles (name, avatar) VALUES ('Ann', 'a'), ('Bob', 'b')")
+    conn.execute("INSERT INTO discover_settings (profile_id, song_count, exploration) VALUES (1, 9, 10)")
+    conn.execute("INSERT INTO app_settings (id, theme) VALUES (1, 'dark')")
+    conn.commit()
+    conn.close()
+
+    db = AppDb(path)
+
+    assert db.get_settings(1) == {"count": 9, "exploration": 10, "theme": "dark"}
+    assert db.get_settings(2) == {"count": None, "exploration": None, "theme": "dark"}
+
+
+def test_profile_settings_migration_adds_no_rows_without_an_app_theme(tmp_path: Path) -> None:
+    path = tmp_path / "app.db"
+    conn = _migrate_before_profile_settings(tmp_path, path)
+    conn.execute("INSERT INTO profiles (name, avatar) VALUES ('Ann', 'a')")
+    conn.commit()
+    conn.close()
+
+    AppDb(path)
+
+    assert _query(path, "SELECT profile_id FROM profile_settings") == []
 
 
 def test_artwork_migration_fills_thumbnails_for_existing_rows(tmp_path: Path) -> None:

@@ -140,11 +140,11 @@ let watcherCount = 0
 let timer: ReturnType<typeof setInterval> | undefined
 let isRefreshing = false
 
-// Downloads can start from a run on the Discover page, so poll while a run is active as well.
+// A run on the Discover page can start a download, but only when a model is missing.
 function isChangePossible(): boolean {
+	const isRunActive = run.phase === 'preparing' || run.phase === 'streaming'
 	return (
-		run.phase === 'preparing' ||
-		run.phase === 'streaming' ||
+		(isRunActive && !areModelsDownloaded()) ||
 		modelCache.items.some(isDownloadActive)
 	)
 }

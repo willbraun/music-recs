@@ -176,57 +176,34 @@ export interface DiscoverSettings {
 	exploration: number
 }
 
-// Both are null until the profile has saved settings; the caller then keeps its own defaults.
-export async function getDiscoverSettings(): Promise<{
+export type Theme = 'light' | 'dark'
+
+// Each is null until the profile has saved it; the caller then keeps its own default (the OS for the theme).
+export type ProfileSettings = {
 	[Key in keyof DiscoverSettings]: DiscoverSettings[Key] | null
-}> {
-	const response = await fetchForProfile('/api/discover-settings')
+} & { theme: Theme | null }
+
+export async function getProfileSettings(): Promise<ProfileSettings> {
+	const response = await fetchForProfile('/api/profile-settings')
 	if (!response.ok)
 		throw new ApiError(await readErrorMessage(response), response.status)
 	return response.json()
 }
 
-// The profile is passed explicitly so a save queued before a profile switch still lands on its own profile.
-export async function saveDiscoverSettings(
-	settings: DiscoverSettings,
+// Saves only the settings given. The profile is passed explicitly so a save queued before a profile switch still lands on its own profile.
+export async function saveProfileSettings(
+	settings: Partial<DiscoverSettings & { theme: Theme }>,
 	profileId: number | null = activeProfileId
-): Promise<DiscoverSettings> {
+): Promise<ProfileSettings> {
 	const response = await fetchForProfile(
-		'/api/discover-settings',
+		'/api/profile-settings',
 		{
-			method: 'PUT',
+			method: 'PATCH',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify(settings),
 		},
 		profileId
 	)
-	if (!response.ok)
-		throw new ApiError(await readErrorMessage(response), response.status)
-	return response.json()
-}
-
-export type Theme = 'light' | 'dark'
-
-export interface AppSettings {
-	theme: Theme
-}
-
-// App-wide, so no profile header. The theme is null until one is chosen, which follows the OS.
-export async function getAppSettings(): Promise<{ theme: Theme | null }> {
-	const response = await fetch('/api/settings')
-	if (!response.ok)
-		throw new ApiError(await readErrorMessage(response), response.status)
-	return response.json()
-}
-
-export async function saveAppSettings(
-	settings: AppSettings
-): Promise<AppSettings> {
-	const response = await fetch('/api/settings', {
-		method: 'PUT',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(settings),
-	})
 	if (!response.ok)
 		throw new ApiError(await readErrorMessage(response), response.status)
 	return response.json()

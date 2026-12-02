@@ -372,6 +372,24 @@ describe('watchModelCache', () => {
 		stop()
 	})
 
+	it('does not poll during a run when every model is downloaded', async () => {
+		listModelsMock.mockResolvedValue(
+			makeList([
+				makeStatus(QWEN, { downloaded: true }),
+				makeStatus(MOSS, { downloaded: true }),
+			])
+		)
+		const stop = watchModelCache()
+		await vi.advanceTimersByTimeAsync(0)
+		listModelsMock.mockClear()
+
+		run.phase = 'streaming'
+		await tick()
+
+		expect(listModelsMock).not.toHaveBeenCalled()
+		stop()
+	})
+
 	it('stops polling once the download finishes', async () => {
 		listModelsMock.mockResolvedValueOnce(
 			makeList([makeStatus(MOSS, { download: makeDownloading() })])

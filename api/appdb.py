@@ -14,7 +14,7 @@ def get_artist_key(artist: str) -> str:
 
 
 class AppDb:
-    """Profiles, each profile's songs, taste and Discover settings, and app-wide settings. Schema changes go in api/migrations."""
+    """Profiles, and each profile's songs, taste and settings (Discover choices and theme). Schema changes go in api/migrations."""
 
     def __init__(self, path: Path | None = None):
         path = path or get_data_dir() / DB_FILE_NAME
@@ -52,7 +52,7 @@ class AppDb:
         with connect(self._path) as conn:
             conn.execute("DELETE FROM songs WHERE profile_id = ?", (profile_id,))
             conn.execute("DELETE FROM taste WHERE profile_id = ?", (profile_id,))
-            conn.execute("DELETE FROM discover_settings WHERE profile_id = ?", (profile_id,))
+            conn.execute("DELETE FROM profile_settings WHERE profile_id = ?", (profile_id,))
             return conn.execute("DELETE FROM profiles WHERE id = ?", (profile_id,)).rowcount > 0
 
     def get_current_taste(self, profile_id: int) -> Taste | None:
@@ -73,39 +73,36 @@ class AppDb:
             row = conn.execute("SELECT updated_at FROM taste WHERE profile_id = ?", (profile_id,)).fetchone()
         return Taste(profile, row["updated_at"])
 
-    def get_discover_settings(self, profile_id: int) -> dict:
-        # Both are None until saved; the frontend owns the defaults.
+    def get_settings(self, profile_id: int) -> dict:
+        # Each is None until saved; the frontend owns the defaults (Discover) or follows the OS (theme).
         with connect(self._path) as conn:
             row = conn.execute(
-                "SELECT song_count, exploration FROM discover_settings WHERE profile_id = ?", (profile_id,)
+                "SELECT song_count, exploration, theme FROM profile_settings WHERE profile_id = ?", (profile_id,)
             ).fetchone()
         if row is None:
-            return {"count": None, "exploration": None}
-        return {"count": row["song_count"], "exploration": row["exploration"]}
+            return {"count": None, "exploration": None, "theme": None}
+        return {"count": row["song_count"], "exploration": row["exploration"], "theme": row["theme"]}
 
-    def save_discover_settings(self, profile_id: int, count: int, exploration: int) -> dict:
-        with connect(self._path) as conn:
-            conn.execute(
-                "INSERT INTO discover_settings (profile_id, song_count, exploration) VALUES (?, ?, ?) "
-                "ON CONFLICT (profile_id) DO UPDATE SET song_count = excluded.song_count, "
-                "exploration = excluded.exploration",
-                (profile_id, count, exploration),
-            )
-        return {"count": count, "exploration": exploration}
-
-    def get_app_settings(self) -> dict:
-        # theme is None until one is chosen, which means follow the OS.
-        with connect(self._path) as conn:
-            row = conn.execute("SELECT theme FROM app_settings WHERE id = 1").fetchone()
-        return {"theme": None if row is None else row["theme"]}
-
-    def save_app_settings(self, theme: str) -> dict:
-        with connect(self._path) as conn:
-            conn.execute(
-                "INSERT INTO app_settings (id, theme) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET theme = excluded.theme",
-                (theme,),
-            )
-        return {"theme": theme}
+    def save_settings(
+        self, profile_id: int, *, count: int | None = None, exploration: int | None = None, theme: str | None = None
+    ) -> dict:
+        """Saves only the settings given and keeps the others, so one caller never overwrites another's."""
+        changes = {
+            column: value
+            for column, value in (("song_count", count), ("exploration", exploration), ("theme", theme))
+            if value is not None
+        }
+        if changes:
+            columns = ", ".join(changes)
+            placeholders = ", ".join("?" for _ in changes)
+            updates = ", ".join(f"{column} = excluded.{column}" for column in changes)
+            with connect(self._path) as conn:
+                conn.execute(
+                    f"INSERT INTO profile_settings (profile_id, {columns}) VALUES (?, {placeholders}) "
+                    f"ON CONFLICT (profile_id) DO UPDATE SET {updates}",
+                    (profile_id, *changes.values()),
+                )
+        return self.get_settings(profile_id)
 
     def get_seen_ids(self, profile_id: int) -> set[str]:
         # Every analyzed song is stored, recommended or not, so searches skip by video_id alone.

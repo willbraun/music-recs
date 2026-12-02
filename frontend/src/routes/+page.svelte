@@ -5,12 +5,12 @@
 	import { Slider } from '#lib/components/ui/slider/index.js'
 	import {
 		discoverSettings,
-		discoverSettingsLoad,
 		MAX_COUNT,
 		MIN_COUNT,
+		profileSettingsLoad,
 		setDiscoverCount,
 		setDiscoverExploration,
-	} from '#lib/discoverSettings.svelte.js'
+	} from '#lib/profileSettings.svelte.js'
 	import {
 		areModelsDownloaded,
 		getActiveDownloads,
@@ -99,7 +99,7 @@
 
 	function submitRun(event: SubmitEvent) {
 		event.preventDefault()
-		if (isRunActive || isDownloading || discoverSettingsLoad.isLoading) return
+		if (isRunActive || isDownloading || profileSettingsLoad.isLoading) return
 		isFirstRun = false
 		void startNewRun(discoverSettings.count, discoverSettings.exploration)
 	}
@@ -141,7 +141,7 @@
 					size="lg"
 					disabled={isRunActive ||
 						isDownloading ||
-						discoverSettingsLoad.isLoading}
+						profileSettingsLoad.isLoading}
 				>
 					<SparklesIcon />
 					{#if isRunActive}Finding music...{:else if isDownloading}Getting
@@ -170,7 +170,7 @@
 										variant="outline"
 										size="icon"
 										aria-label="Fewer songs"
-										disabled={discoverSettingsLoad.isLoading ||
+										disabled={profileSettingsLoad.isLoading ||
 											discoverSettings.count <= MIN_COUNT}
 										onclick={() => setDiscoverCount(discoverSettings.count - 1)}
 									>
@@ -185,7 +185,7 @@
 										variant="outline"
 										size="icon"
 										aria-label="More songs"
-										disabled={discoverSettingsLoad.isLoading ||
+										disabled={profileSettingsLoad.isLoading ||
 											discoverSettings.count >= MAX_COUNT}
 										onclick={() => setDiscoverCount(discoverSettings.count + 1)}
 									>
@@ -212,7 +212,7 @@
 									step={1}
 									value={discoverSettings.exploration}
 									onValueChange={setDiscoverExploration}
-									disabled={discoverSettingsLoad.isLoading}
+									disabled={profileSettingsLoad.isLoading}
 									aria-labelledby="exploration-label"
 								/>
 								<div class="flex justify-between text-xs text-muted-foreground">

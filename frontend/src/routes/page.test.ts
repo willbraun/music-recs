@@ -18,7 +18,7 @@ const {
 	downloadMissingModelsMock,
 	getTasteMock,
 	saveTasteMock,
-	saveDiscoverSettingsMock,
+	saveProfileSettingsMock,
 } = vi.hoisted(() => ({
 	cancelCurrentRunMock: vi.fn(),
 	startNewRunMock: vi.fn(),
@@ -27,14 +27,14 @@ const {
 	downloadMissingModelsMock: vi.fn(),
 	getTasteMock: vi.fn(),
 	saveTasteMock: vi.fn(),
-	saveDiscoverSettingsMock: vi.fn(),
+	saveProfileSettingsMock: vi.fn(),
 }))
 
 vi.mock('#lib/api.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/api.js')>()),
 	getTaste: getTasteMock,
 	saveTaste: saveTasteMock,
-	saveDiscoverSettings: saveDiscoverSettingsMock,
+	saveProfileSettings: saveProfileSettingsMock,
 }))
 
 vi.mock('#lib/modelCache.svelte.js', async (importOriginal) => ({
@@ -63,9 +63,9 @@ vi.mock('#lib/run.svelte.js', () => ({
 }))
 
 import {
-	discoverSettingsLoad,
-	resetDiscoverSettings,
-} from '#lib/discoverSettings.svelte.js'
+	profileSettingsLoad,
+	resetProfileSettings,
+} from '#lib/profileSettings.svelte.js'
 import { modelCache } from '#lib/modelCache.svelte.js'
 import { run } from '#lib/run.svelte.js'
 import { clearTaste, saveTasteResult, taste } from '#lib/taste.svelte.js'
@@ -111,7 +111,7 @@ function makeActiveDownload(
 }
 
 beforeEach(() => {
-	resetDiscoverSettings()
+	resetProfileSettings()
 	run.phase = 'idle'
 	run.status = ''
 	run.cards = []
@@ -120,7 +120,7 @@ beforeEach(() => {
 	downloadMissingModelsMock.mockReset()
 	getTasteMock.mockReset()
 	saveTasteMock.mockReset()
-	saveDiscoverSettingsMock.mockReset().mockResolvedValue({})
+	saveProfileSettingsMock.mockReset().mockResolvedValue({})
 	watchModelCacheMock.mockReset().mockReturnValue(() => {})
 	saveTasteResult(savedTaste)
 	modelCache.status = 'ready'
@@ -243,7 +243,7 @@ describe('discover page', () => {
 
 		expect(screen.getByLabelText('Songs to find')).toHaveTextContent('5')
 		await waitFor(() =>
-			expect(saveDiscoverSettingsMock).toHaveBeenLastCalledWith(
+			expect(saveProfileSettingsMock).toHaveBeenLastCalledWith(
 				{ count: 5, exploration: 51 },
 				null
 			)
@@ -252,7 +252,7 @@ describe('discover page', () => {
 	})
 
 	it('disables the settings while they are loading', async () => {
-		discoverSettingsLoad.isLoading = true
+		profileSettingsLoad.isLoading = true
 		render(Page)
 		await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
 

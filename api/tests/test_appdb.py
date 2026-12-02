@@ -116,27 +116,31 @@ def test_each_profile_has_its_own_taste_and_songs(tmp_path: Path) -> None:
     assert db.get_seen_ids(3) == set()
 
 
-def test_app_settings_default_then_save_and_persist(tmp_path: Path) -> None:
+def test_settings_default_then_save_and_stay_per_profile(tmp_path: Path) -> None:
     db = AppDb(tmp_path / "app.db")
-    assert db.get_app_settings() == {"theme": None}
+    none = {"count": None, "exploration": None, "theme": None}
+    assert db.get_settings(1) == none
 
-    db.save_app_settings("dark")
-    db.save_app_settings("light")
+    db.save_settings(1, count=7, exploration=80, theme="dark")
+    db.save_settings(1, count=9, exploration=10, theme="light")
+    db.save_settings(2, count=2, exploration=100)
 
-    assert AppDb(tmp_path / "app.db").get_app_settings() == {"theme": "light"}
+    reopened = AppDb(tmp_path / "app.db")
+    assert reopened.get_settings(1) == {"count": 9, "exploration": 10, "theme": "light"}
+    assert reopened.get_settings(2) == {"count": 2, "exploration": 100, "theme": None}
+    assert reopened.get_settings(3) == none
 
 
-def test_discover_settings_default_then_save_and_stay_per_profile(tmp_path: Path) -> None:
+def test_saving_some_settings_keeps_the_others(tmp_path: Path) -> None:
     db = AppDb(tmp_path / "app.db")
-    assert db.get_discover_settings(1) == {"count": None, "exploration": None}
 
-    db.save_discover_settings(1, 7, 80)
-    db.save_discover_settings(1, 9, 10)
-    db.save_discover_settings(2, 2, 100)
+    assert db.save_settings(1, theme="dark") == {"count": None, "exploration": None, "theme": "dark"}
+    db.save_settings(1, count=7, exploration=80)
+    saved = db.save_settings(1, theme="light")
 
-    assert db.get_discover_settings(1) == {"count": 9, "exploration": 10}
-    assert db.get_discover_settings(2) == {"count": 2, "exploration": 100}
-    assert db.get_discover_settings(3) == {"count": None, "exploration": None}
+    assert saved == {"count": 7, "exploration": 80, "theme": "light"}
+    assert db.save_settings(1) == saved
+    assert db.get_settings(2)["theme"] is None
 
 
 def test_profiles_are_added_updated_listed_and_deleted_with_their_data(tmp_path: Path) -> None:
@@ -145,7 +149,7 @@ def test_profiles_are_added_updated_listed_and_deleted_with_their_data(tmp_path:
     second = db.add_profile("Bob", "🎹")
     db.save_taste(second["id"], TasteProfile(liked_genres=["Jazz"]))
     db.add_song(second["id"], "abc", "T", "A", "u", True, 0.9, "q")
-    db.save_discover_settings(second["id"], 9, 10)
+    db.save_settings(second["id"], count=9, exploration=10, theme="dark")
 
     assert db.update_profile(first["id"], "Anna", "🎤") == {"id": first["id"], "name": "Anna", "avatar": "🎤"}
     assert db.update_profile(99, "X", "🎤") is None
@@ -155,7 +159,7 @@ def test_profiles_are_added_updated_listed_and_deleted_with_their_data(tmp_path:
     assert db.get_profile(second["id"]) is None
     assert db.get_current_taste(second["id"]) is None
     assert db.count_songs(second["id"]) == 0
-    assert db.get_discover_settings(second["id"]) == {"count": None, "exploration": None}
+    assert db.get_settings(second["id"]) == {"count": None, "exploration": None, "theme": None}
 
 
 def test_get_recommended_artist_counts_groups_lead_artists_and_ignores_rejected_songs(tmp_path: Path) -> None:

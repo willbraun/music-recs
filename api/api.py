@@ -20,14 +20,15 @@ from model_download import (MODEL_IDS, begin_download, get_download,
                             is_model_downloaded, remove_model)
 from paths import IS_FROZEN, get_frontend_dir, get_log_path, get_port
 from pipeline import NO_TASTE_MESSAGE, download_missing_models, run
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import (BaseModel, Field, StringConstraints, field_validator,
+                      model_validator)
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from taste_profile import Taste, TasteProfile, normalize_taste
 
 # Dev: the API only serves /api and the frontend runs separately on Vite, which proxies /api here.
 # Packaged (see paths.get_frontend_dir): it also serves the built frontend, so the app has one http://localhost origin.
 # No authentication, bound to 127.0.0.1 only; LocalOnlyMiddleware rejects non-loopback Hosts and cross-origin requests.
-# Songs, taste, Discover settings and runs act for the profile in the X-Profile-Id header; models and /api/settings (the theme) are shared by all profiles.
+# Songs, taste, profile settings (Discover choices and theme) and runs act for the profile in the X-Profile-Id header; only models are shared by all profiles.
 # Errors are {"detail": ...}: a string for 400, 404, 409 and the taste 422, FastAPI's list of objects for other 422s.
 KEEPALIVE_SECONDS = 15
 DEFAULT_PAGE_SIZE = 50
@@ -41,8 +42,18 @@ class DiscoverSettings(BaseModel):
     exploration: int = Field(ge=0, le=100)
 
 
-class AppSettings(BaseModel):
-    theme: Literal["light", "dark"]
+class ProfileSettingsRequest(BaseModel):
+    count: int | None = Field(default=None, ge=1, le=50)
+    exploration: int | None = Field(default=None, ge=0, le=100)
+    theme: Literal["light", "dark"] | None = None
+
+    @model_validator(mode="after")
+    def _require_given_settings_to_have_values(self) -> "ProfileSettingsRequest":
+        # Each setting may be left out to keep it, but none may be null, and at least one must be given.
+        given = {name: getattr(self, name) for name in self.model_fields_set}
+        if not given or any(value is None for value in given.values()):
+            raise ValueError("Give at least one of count, exploration and theme, each with a value")
+        return self
 
 
 class RunRequest(DiscoverSettings):
@@ -269,25 +280,17 @@ def list_songs(
     return {"items": items, "total": appdb.count_songs(profile_id), "page": page, "page_size": page_size}
 
 
-@app.get("/api/discover-settings")
-def get_discover_settings(request: Request, profile_id: ProfileId) -> dict:
-    return request.app.state.appdb.get_discover_settings(profile_id)
+@app.get("/api/profile-settings")
+def get_profile_settings(request: Request, profile_id: ProfileId) -> dict:
+    return request.app.state.appdb.get_settings(profile_id)
 
 
-@app.put("/api/discover-settings")
-def save_discover_settings(body: DiscoverSettings, request: Request, profile_id: ProfileId) -> dict:
-    # Saving during a run is fine: a run gets its count and exploration in its own request.
-    return request.app.state.appdb.save_discover_settings(profile_id, body.count, body.exploration)
-
-
-@app.get("/api/settings")
-def get_app_settings(request: Request) -> dict:
-    return request.app.state.appdb.get_app_settings()
-
-
-@app.put("/api/settings")
-def save_app_settings(body: AppSettings, request: Request) -> dict:
-    return request.app.state.appdb.save_app_settings(body.theme)
+@app.patch("/api/profile-settings")
+def save_profile_settings(body: ProfileSettingsRequest, request: Request, profile_id: ProfileId) -> dict:
+    # Saves only what is given, and may happen during a run: a run gets its count and exploration in its own request.
+    return request.app.state.appdb.save_settings(
+        profile_id, count=body.count, exploration=body.exploration, theme=body.theme
+    )
 
 
 def _serialize_taste(taste: Taste) -> dict:

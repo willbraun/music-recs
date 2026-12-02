@@ -346,40 +346,42 @@ def test_get_taste_is_null_when_none_is_saved(client: TestClient) -> None:
     assert (response.status_code, response.json()) == (200, None)
 
 
-def test_discover_settings_default_save_and_belong_to_the_requesting_profile(client: TestClient) -> None:
+def test_profile_settings_default_save_and_belong_to_the_requesting_profile(client: TestClient) -> None:
     other = client.post("/api/profiles", json={"name": "Bob", "avatar": "🎹"}).json()["id"]
-    assert client.get("/api/discover-settings").json() == {"count": None, "exploration": None}
+    none = {"count": None, "exploration": None, "theme": None}
+    assert client.get("/api/profile-settings").json() == none
 
-    saved = client.put("/api/discover-settings", json={"count": 8, "exploration": 20})
+    saved = client.patch("/api/profile-settings", json={"count": 8, "exploration": 20})
 
-    assert (saved.status_code, saved.json()) == (200, {"count": 8, "exploration": 20})
-    assert client.get("/api/discover-settings").json() == {"count": 8, "exploration": 20}
-    assert client.get("/api/discover-settings", headers={"X-Profile-Id": str(other)}).json() == {"count": None, "exploration": None}
-
-
-def test_put_discover_settings_rejects_out_of_range_values(client: TestClient) -> None:
-    assert client.put("/api/discover-settings", json={"count": 0, "exploration": 50}).status_code == 422
-    assert client.put("/api/discover-settings", json={"count": 4, "exploration": 101}).status_code == 422
-    assert client.put("/api/discover-settings", json={"count": 4}).status_code == 422
-    assert client.get("/api/discover-settings").json() == {"count": None, "exploration": None}
+    assert (saved.status_code, saved.json()) == (200, {"count": 8, "exploration": 20, "theme": None})
+    assert client.get("/api/profile-settings", headers={"X-Profile-Id": str(other)}).json() == none
 
 
-def test_app_settings_default_save_and_are_shared_by_every_profile(client: TestClient) -> None:
-    other = client.post("/api/profiles", json={"name": "Bob", "avatar": "🎹"}).json()["id"]
-    assert client.get("/api/settings").json() == {"theme": None}
+def test_patch_profile_settings_keeps_the_settings_that_are_not_given(client: TestClient) -> None:
+    client.patch("/api/profile-settings", json={"count": 8, "exploration": 20})
 
-    saved = client.put("/api/settings", json={"theme": "dark"})
+    saved = client.patch("/api/profile-settings", json={"theme": "dark"})
 
-    assert (saved.status_code, saved.json()) == (200, {"theme": "dark"})
-    assert client.get("/api/settings", headers={"X-Profile-Id": str(other)}).json() == {"theme": "dark"}
-    assert client.get("/api/settings").json() == {"theme": "dark"}
+    assert saved.json() == {"count": 8, "exploration": 20, "theme": "dark"}
+    assert client.get("/api/profile-settings").json() == {"count": 8, "exploration": 20, "theme": "dark"}
 
 
-def test_put_app_settings_rejects_an_unknown_or_missing_theme(client: TestClient) -> None:
-    assert client.put("/api/settings", json={"theme": "sepia"}).status_code == 422
-    assert client.put("/api/settings", json={"theme": None}).status_code == 422
-    assert client.put("/api/settings", json={}).status_code == 422
-    assert client.get("/api/settings").json() == {"theme": None}
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"count": 0},
+        {"count": 51},
+        {"exploration": -1},
+        {"exploration": 101},
+        {"theme": "sepia"},
+        {"theme": None},
+        {"count": None, "theme": "dark"},
+        {},
+    ],
+)
+def test_patch_profile_settings_rejects_invalid_or_empty_bodies(client: TestClient, body: dict) -> None:
+    assert client.patch("/api/profile-settings", json=body).status_code == 422
+    assert client.get("/api/profile-settings").json() == {"count": None, "exploration": None, "theme": None}
 
 
 def test_put_taste_saves_normalizes_and_renders_the_text(client: TestClient) -> None:

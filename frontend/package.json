@@ -13,7 +13,7 @@
 		"tauri:dev": "tauri dev",
 		"tauri:build": "tauri build --target aarch64-apple-darwin --config src-tauri/tauri.bundle.conf.json",
 		"test": "vitest run",
-		"test-all": "vitest run && cd ../api && python -m pytest",
+		"ci-local": "npm run test && npm run lint && npm run check && cd ../api && python -m pytest",
 		"lint": "eslint .",
 		"format": "prettier --write .",
 		"prepare": "svelte-kit sync || echo ''",

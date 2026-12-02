@@ -102,12 +102,12 @@ describe('Header', () => {
 		expect(button).toHaveAttribute('title', 'Version 0.2.0 is available')
 	})
 
-	it('offers the theme menu before the profile menu', () => {
+	it('offers the theme toggle before the profile menu', () => {
 		profiles.items = [{ id: 1, name: 'Ann', avatar: '🎸' }]
 		profiles.activeId = 1
 		render(Header)
 
-		const theme = screen.getByRole('button', { name: /^Theme/ })
+		const theme = screen.getByRole('button', { name: 'Dark theme' })
 		const profile = screen.getByRole('button', { name: /^Profile menu/ })
 		expect(
 			theme.compareDocumentPosition(profile) & Node.DOCUMENT_POSITION_FOLLOWING
