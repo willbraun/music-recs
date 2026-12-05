@@ -1,0 +1,119 @@
+# Spike: build the MOSS scorer library on Windows (CPU only) and check it against the Mac results.
+# Lives on the windows-runner branch; delete it or fold it into ci.yml when the spike ends.
+name: Spike MOSS on Windows
+
+on:
+  push:
+    branches: [windows-runner]
+    paths:
+      - spike/moss/**
+      - .github/workflows/spike-moss-windows.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spike-moss-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pinned HOT-Step CPP commit (MIT); its engine/ggml submodule is the HOT-ggml fork at the gitlink commit.
+  HOT_STEP_COMMIT: 92d56fd59b66b621ca106c4382b6988e5bed8340
+  MODELS_REPO: scragnog/MOSS-Music-8B-Instruct-GGUF
+  LM_SHA256: 482e1e82c66f819401708c82b3eaa1dd6635c68a211f03b645b0055d0b7b031b
+  AUD_SHA256: 014b971719a9b46586ea78ea3d15f39ac0f1932678e30c72fa63222f8aea5f79
+  CLIP_COUNT: '2'
+
+jobs:
+  windows-cpu:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Runner resources
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_ComputerSystem | ForEach-Object { "RAM GB: $([math]::Round($_.TotalPhysicalMemory/1GB,1)), logical CPUs: $($_.NumberOfLogicalProcessors)" }
+          Get-PSDrive -PSProvider FileSystem | ForEach-Object { "$($_.Name): free $([math]::Round($_.Free/1GB,1)) GB" }
+          "RUNNER_TEMP=$env:RUNNER_TEMP"
+
+      - name: Use forward-slash paths
+        run: echo "WORK=$(cygpath -m "$RUNNER_TEMP")" >> "$GITHUB_ENV"
+
+      - name: Fetch HOT-Step CPP at the pinned commit
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/scragnog/HOT-Step-CPP.git "$WORK/hot-step"
+          cd "$WORK/hot-step"
+          git checkout --quiet "$HOT_STEP_COMMIT"
+          git submodule update --init --depth 1 engine/ggml
+          git log -1 --format='HOT-Step %h %s'
+          git -C engine/ggml log -1 --format='ggml %h %s'
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: latest
+          ninjaVersion: latest
+
+      # AVX2 and FMA are set explicitly because MSVC cannot use GGML_NATIVE. Static runtime: no VC++ redistributable needed.
+      - name: Configure
+        run: |
+          cmake -S spike/moss -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DHOT_STEP_ENGINE="$WORK/hot-step/engine" \
+            -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded \
+            -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON \
+            -DGGML_LLAMAFILE=ON -DGGML_OPENMP=OFF -DGGML_BACKEND_DL=OFF \
+            -DGGML_CUDA=OFF -DGGML_VULKAN=OFF -DGGML_METAL=OFF
+
+      - name: Build
+        run: cmake --build build -j 4
+
+      - name: Library size and dependencies
+        run: |
+          ls -la build/*.dll
+          MSYS_NO_PATHCONV=1 dumpbin /dependents build/moss_scorer.dll | tee dependents.txt
+
+      - name: Download models
+        run: |
+          mkdir -p "$WORK/models"
+          cd "$WORK/models"
+          for file in moss-lm-q8_0.gguf moss-aud-f16.gguf; do
+            curl -L --fail --retry 5 --retry-delay 5 -C - -sS -o "$file" \
+              "https://huggingface.co/$MODELS_REPO/resolve/main/$file"
+          done
+          echo "$LM_SHA256  moss-lm-q8_0.gguf" > sums.txt
+          echo "$AUD_SHA256  moss-aud-f16.gguf" >> sums.txt
+          sha256sum -c sums.txt
+          ls -la
+
+      - name: Score clips through ctypes
+        run: |
+          python -m pip install --quiet psutil
+          python spike/moss/score_clips.py \
+            --lib-dir build \
+            --lm "$WORK/models/moss-lm-q8_0.gguf" \
+            --aud "$WORK/models/moss-aud-f16.gguf" \
+            --work-dir "$WORK/clips" \
+            --count "$CLIP_COUNT" \
+            --reference spike/moss/reference_mac_metal.json \
+            --write-results results.json
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: spike-moss-windows-cpu
+          path: |
+            results.json
+            dependents.txt
+          if-no-files-found: ignore
