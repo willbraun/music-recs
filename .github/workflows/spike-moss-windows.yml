@@ -85,13 +85,29 @@ jobs:
           MSYS_NO_PATHCONV=1 dumpbin /dependents build/moss_scorer.dll | tee dependents.txt
 
       - name: Download models
+        timeout-minutes: 40
         run: |
           mkdir -p "$WORK/models"
           cd "$WORK/models"
-          for file in moss-lm-q8_0.gguf moss-aud-f16.gguf; do
-            curl -L --fail --retry 5 --retry-delay 5 -C - -sS -o "$file" \
-              "https://huggingface.co/$MODELS_REPO/resolve/main/$file"
-          done
+          # curl alone never retries a stalled connection, so give up on any transfer under 1 MB/s for 45 s and resume.
+          download() {
+            local file="$1" attempt
+            for attempt in $(seq 1 60); do
+              curl -L --fail -C - -sS --speed-limit 1000000 --speed-time 45 -o "$file" \
+                "https://huggingface.co/$MODELS_REPO/resolve/main/$file" && return 0
+              echo "$file: attempt $attempt stopped at $(stat -c%s "$file" 2>/dev/null || echo 0) bytes, resuming"
+              sleep 3
+            done
+            return 1
+          }
+          # Progress line every 30 s so a hang is visible in the log.
+          ( while true; do sleep 30; echo "$(date +%T) downloaded: $(du -sm . | cut -f1) MB"; done ) &
+          monitor=$!
+          download moss-aud-f16.gguf &
+          audio_job=$!
+          download moss-lm-q8_0.gguf
+          wait "$audio_job"
+          kill "$monitor"
           echo "$LM_SHA256  moss-lm-q8_0.gguf" > sums.txt
           echo "$AUD_SHA256  moss-aud-f16.gguf" >> sums.txt
           sha256sum -c sums.txt
