@@ -2,7 +2,21 @@
 // The prompt and chunked encode mirror engine/tools/ace-caption.cpp at the pinned commit.
 #include "moss_scorer.h"
 
+// HOT-Step's headers rely on their includer for these (backend.h uses std::wstring on Windows without <string>).
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <exception>
+#include <functional>
+#include <map>
+#include <string>
+#include <thread>
+#include <unordered_map>
+#include <vector>
 
 #include "audio-resample.h"
 #include "backend.h"
@@ -11,17 +25,6 @@
 #include "moss/moss-lm-graph.h"
 #include "moss/moss-mel.h"
 #include "moss/moss-model.h"
-
-#include <algorithm>
-#include <chrono>
-#include <cmath>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <string>
-#include <vector>
-
 namespace {
 
 struct Scorer {
