@@ -25,11 +25,15 @@ def _next_with_bytes(events, downloaded: int) -> dict:
     return event
 
 
+# The child must inherit the monkeypatched huggingface_hub, which only fork gives; Windows has no fork.
+needs_fork = pytest.mark.skipif("fork" not in multiprocessing.get_all_start_methods(), reason="needs the fork start method")
+
+
 @pytest.fixture(autouse=True)
 def fast_polling(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(model_download, "POLL_SECONDS", 0.01)
-    # The child inherits the monkeypatched huggingface_hub, which a spawned process would not.
-    monkeypatch.setattr(model_download, "_mp_context", multiprocessing.get_context("fork"))
+    if "fork" in multiprocessing.get_all_start_methods():
+        monkeypatch.setattr(model_download, "_mp_context", multiprocessing.get_context("fork"))
 
 
 def _make_event():
@@ -55,6 +59,7 @@ def test_get_download_size_is_none_when_no_size_is_known(monkeypatch: pytest.Mon
     assert get_download_size("org/model") is None
 
 
+@needs_fork
 def test_download_model_counts_the_reconstruct_bar_and_ignores_other_bars(monkeypatch: pytest.MonkeyPatch) -> None:
     release = _make_event()
 
@@ -82,6 +87,7 @@ def test_download_model_counts_the_reconstruct_bar_and_ignores_other_bars(monkey
     assert final["seconds_remaining"] == 0.0
 
 
+@needs_fork
 def test_download_model_follows_the_transfer_bar_while_reconstruction_lags(monkeypatch: pytest.MonkeyPatch) -> None:
     release = _make_event()
 
@@ -100,6 +106,7 @@ def test_download_model_follows_the_transfer_bar_while_reconstruction_lags(monke
     list(events)
 
 
+@needs_fork
 def test_download_model_reports_progress_before_the_final_event(monkeypatch: pytest.MonkeyPatch) -> None:
     release = _make_event()
     monkeypatch.setattr("huggingface_hub.snapshot_download", lambda *args, **kwargs: release.wait(5))
@@ -115,6 +122,7 @@ def test_download_model_reports_progress_before_the_final_event(monkeypatch: pyt
     assert rest[-1]["downloaded_bytes"] == 1000
 
 
+@needs_fork
 def test_download_model_computes_eta_from_speed(monkeypatch: pytest.MonkeyPatch) -> None:
     release = _make_event()
 
@@ -134,6 +142,7 @@ def test_download_model_computes_eta_from_speed(monkeypatch: pytest.MonkeyPatch)
     assert event["seconds_remaining"] == pytest.approx(900 / event["bytes_per_second"])
 
 
+@needs_fork
 def test_download_model_without_a_total_reports_the_counted_bytes(monkeypatch: pytest.MonkeyPatch) -> None:
     def fake_snapshot_download(model_id: str, tqdm_class=None):
         tqdm_class(disable=True, name=RECONSTRUCT_BAR_NAME, total=0, unit="B").update(40)
@@ -145,6 +154,7 @@ def test_download_model_without_a_total_reports_the_counted_bytes(monkeypatch: p
     assert (final["downloaded_bytes"], final["total_bytes"]) == (40, None)
 
 
+@needs_fork
 def test_download_model_reraises_download_errors(monkeypatch: pytest.MonkeyPatch) -> None:
     def fake_snapshot_download(*args, **kwargs):
         raise RuntimeError("network down")
@@ -155,6 +165,7 @@ def test_download_model_reraises_download_errors(monkeypatch: pytest.MonkeyPatch
         list(download_model("org/model", 1000))
 
 
+@needs_fork
 def test_download_model_restarts_a_stalled_attempt_without_failing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(model_download, "STALL_SECONDS", 0.3)
     attempts = model_download._mp_context.Value("i", 0)
@@ -178,6 +189,7 @@ def test_download_model_restarts_a_stalled_attempt_without_failing(monkeypatch: 
     assert events[-1]["downloaded_bytes"] == 1000
 
 
+@needs_fork
 def test_download_model_gives_up_after_repeated_stalls(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(model_download, "STALL_SECONDS", 0.2)
     monkeypatch.setattr(model_download, "MAX_STALL_RETRIES", 1)
@@ -196,6 +208,7 @@ def test_download_model_gives_up_after_repeated_stalls(monkeypatch: pytest.Monke
     assert attempts.value == 2
 
 
+@needs_fork
 def test_download_model_reports_a_download_process_that_dies(monkeypatch: pytest.MonkeyPatch) -> None:
     import os
 
@@ -205,6 +218,7 @@ def test_download_model_reports_a_download_process_that_dies(monkeypatch: pytest
         list(download_model("org/model", 1000))
 
 
+@needs_fork
 def test_download_model_stops_the_child_when_the_consumer_stops(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("huggingface_hub.snapshot_download", lambda *args, **kwargs: time.sleep(60))
     started = []

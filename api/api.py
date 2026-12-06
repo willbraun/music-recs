@@ -400,7 +400,8 @@ class SpaStaticFiles(StaticFiles):
             return await super().get_response(path, scope)
         except StarletteHTTPException as e:
             # An unknown /api path must stay a 404, not become the app shell.
-            if e.status_code != 404 or path.startswith("api/"):
+            # Starlette joins the path with the OS separator, so it has backslashes on Windows.
+            if e.status_code != 404 or path.replace(os.sep, "/").startswith("api/"):
                 raise
             return await super().get_response("index.html", scope)
 
