@@ -12,6 +12,7 @@ app.db-shm
 # Desktop app build output
 api/build/
 api/dist/
+native/moss/build/
 
 # Environment variables
 .env

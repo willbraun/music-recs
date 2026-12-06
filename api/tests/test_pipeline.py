@@ -343,6 +343,8 @@ def stub_pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     monkeypatch.setattr(pipeline, "download_missing_models", fake_download_missing_models)
     monkeypatch.setattr("analyze.analyze", fake_analyze)
     monkeypatch.setattr("queries.generate_queries", fake_generate)
+    state.hardware_checks = 0
+    monkeypatch.setattr("inference.check_hardware", lambda: setattr(state, "hardware_checks", state.hardware_checks + 1))
     return state
 
 
@@ -452,10 +454,41 @@ def test_run_generates_tiered_queries(appdb: AppDb, stub_pipeline) -> None:
     assert next(event for event in events if event["type"] == "scored")["tier"] == "adjacent"
 
 
-def test_run_requires_both_models(appdb: AppDb, stub_pipeline) -> None:
+def test_run_checks_the_hardware_before_downloading_any_model(appdb: AppDb, stub_pipeline, monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse_hardware() -> None:
+        raise RuntimeError("No usable GPU")
+
+    monkeypatch.setattr("inference.check_hardware", refuse_hardware)
+
+    events = pipeline.run(PROFILE_ID, 1, 50, appdb)
+
+    assert next(events)["type"] == "started"
+    with pytest.raises(RuntimeError, match="No usable GPU"):
+        next(events)
+    assert stub_pipeline.required_models == []
+
+
+def test_run_checks_the_hardware_once(appdb: AppDb, stub_pipeline) -> None:
     list(pipeline.run(PROFILE_ID, 1, 50, appdb))
 
-    assert stub_pipeline.required_models == ["Qwen/Qwen3-8B-MLX-4bit", "FractalSurfer/MOSS-Music-8B-Instruct-mlx-5bit"]
+    assert stub_pipeline.hardware_checks == 1
+
+
+@pytest.mark.parametrize(
+    ("backend", "expected"),
+    [
+        ("mlx", ["Qwen/Qwen3-8B-MLX-4bit", "FractalSurfer/MOSS-Music-8B-Instruct-mlx-5bit"]),
+        ("gguf", ["Qwen/Qwen3-8B-GGUF", "scragnog/MOSS-Music-8B-Instruct-GGUF"]),
+    ],
+)
+def test_run_requires_both_models_of_the_current_backend(
+    appdb: AppDb, stub_pipeline, monkeypatch: pytest.MonkeyPatch, backend: str, expected: list[str]
+) -> None:
+    monkeypatch.setenv("MUSIC_RECS_BACKEND", backend)
+
+    list(pipeline.run(PROFILE_ID, 1, 50, appdb))
+
+    assert stub_pipeline.required_models == expected
 
 
 def test_run_downloads_models_before_searching(appdb: AppDb, stub_pipeline, monkeypatch: pytest.MonkeyPatch) -> None:

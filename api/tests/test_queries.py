@@ -63,6 +63,25 @@ def stub_model(monkeypatch: pytest.MonkeyPatch):
     return unloaded
 
 
+def test_generate_text_asks_the_query_model_for_a_token_budget_per_query(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple] = []
+
+    class FakeQueryModel:
+        def generate(self, prompt: str, max_tokens: int, temperature: float) -> str:
+            calls.append((prompt, max_tokens, temperature))
+            return "text"
+
+        def unload(self) -> None:
+            calls.append("unload")
+
+    monkeypatch.setattr(queries, "get_query_model", FakeQueryModel)
+
+    assert queries._generate_text("prompt", 3) == "text"
+    queries.unload_model()
+
+    assert calls == [("prompt", 3 * queries.TOKENS_PER_QUERY, queries.TEMPERATURE), "unload"]
+
+
 def test_generate_queries_pairs_parsed_queries_with_tiers(monkeypatch: pytest.MonkeyPatch, stub_model: list[bool]) -> None:
     monkeypatch.setattr(queries, "_generate_text", lambda prompt, count: '["A", "B"]')
 

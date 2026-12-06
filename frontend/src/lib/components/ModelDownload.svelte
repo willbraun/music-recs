@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ModelDownload, ModelDownloadState } from '#lib/api.js'
-	import { findModel, MODELS } from '#lib/models.js'
+	import { findModelStatus } from '#lib/modelCache.svelte.js'
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
 	import DownloadProgress from './DownloadProgress.svelte'
 
@@ -15,8 +15,12 @@
 		state?: ModelDownloadState
 	} = $props()
 
-	let model = $derived(findModel(modelId ?? download?.model ?? ''))
-	let purpose = $derived(MODELS.find((item) => item.id === model.id)?.purpose)
+	let id = $derived(modelId ?? download?.model ?? '')
+	let model = $derived(findModelStatus(id))
+	// A model the API does not list falls back to its id and its Hugging Face page.
+	let name = $derived(model?.name ?? id)
+	let url = $derived(model?.url ?? `https://huggingface.co/${id}`)
+	let purpose = $derived(model?.purpose)
 </script>
 
 <section
@@ -24,20 +28,20 @@
 	aria-label="Model download"
 >
 	<span class="flex min-w-0 items-center gap-1.5">
-		<span class="truncate font-medium">{model.name}</span>
+		<span class="truncate font-medium">{name}</span>
 		<a
 			class="shrink-0 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-			href={model.url}
+			href={url}
 			target="_blank"
 			rel="noopener noreferrer"
-			aria-label="Open {model.name} on Hugging Face"
+			aria-label="Open {name} on Hugging Face"
 			title="Open on Hugging Face"
 		>
 			<ExternalLinkIcon class="size-4" />
 		</a>
 	</span>
 	{#if download}
-		<DownloadProgress {download} {state} name={model.name} />
+		<DownloadProgress {download} {state} {name} />
 	{:else if purpose}
 		<p class="text-muted-foreground">{purpose}</p>
 	{/if}

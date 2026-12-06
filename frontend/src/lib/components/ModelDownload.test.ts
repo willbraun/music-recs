@@ -1,11 +1,13 @@
 import type { ModelDownload } from '#lib/api.js'
+import { modelCache } from '#lib/modelCache.svelte.js'
+import { MOSS_ID, makeModelStatus, QWEN_ID } from '#lib/modelFixtures.js'
 import { cleanup, render, screen } from '@testing-library/svelte'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import ModelDownloadPanel from './ModelDownload.svelte'
 
 function makeDownload(overrides: Partial<ModelDownload> = {}): ModelDownload {
 	return {
-		model: 'FractalSurfer/MOSS-Music-8B-Instruct-mlx-5bit',
+		model: MOSS_ID,
 		downloaded_bytes: 1_200_000_000,
 		total_bytes: 4_800_000_000,
 		bytes_per_second: 12_300_000,
@@ -14,7 +16,14 @@ function makeDownload(overrides: Partial<ModelDownload> = {}): ModelDownload {
 	}
 }
 
-afterEach(cleanup)
+beforeEach(() => {
+	modelCache.items = [makeModelStatus(QWEN_ID), makeModelStatus(MOSS_ID)]
+})
+
+afterEach(() => {
+	cleanup()
+	modelCache.items = []
+})
 
 describe('ModelDownload', () => {
 	it('shows the friendly model name', () => {
@@ -41,7 +50,7 @@ describe('ModelDownload', () => {
 		expect(link).toHaveAttribute('target', '_blank')
 	})
 
-	it('falls back to the id and its Hugging Face page for an unknown model', () => {
+	it('falls back to the id and its Hugging Face page for a model the API does not list', () => {
 		render(ModelDownloadPanel, {
 			download: makeDownload({ model: 'org/model' }),
 		})
@@ -50,6 +59,25 @@ describe('ModelDownload', () => {
 		expect(
 			screen.getByRole('link', { name: 'Open org/model on Hugging Face' })
 		).toHaveAttribute('href', 'https://huggingface.co/org/model')
+	})
+
+	it('shows the name, link and purpose the API reports for the model', () => {
+		modelCache.items = [
+			makeModelStatus('org/gguf', {
+				name: 'Custom model (GGUF q8_0)',
+				url: 'https://example.com/custom',
+				purpose: 'Does something custom.',
+			}),
+		]
+		render(ModelDownloadPanel, { modelId: 'org/gguf' })
+
+		expect(screen.getByText('Custom model (GGUF q8_0)')).toBeInTheDocument()
+		expect(
+			screen.getByRole('link', {
+				name: 'Open Custom model (GGUF q8_0) on Hugging Face',
+			})
+		).toHaveAttribute('href', 'https://example.com/custom')
+		expect(screen.getByText('Does something custom.')).toBeInTheDocument()
 	})
 
 	it('shows a labeled progress bar with the percentage', () => {

@@ -232,8 +232,16 @@ export interface ModelDownloadStatus extends Omit<ModelDownload, 'model'> {
 	error: string | null
 }
 
+export type ModelRole = 'query' | 'analysis'
+
 export interface ModelStatus {
 	id: string
+	// Display metadata comes from the API, which knows which models this computer runs.
+	name: string
+	url: string
+	purpose: string
+	role: ModelRole
+	quantization: string
 	downloaded: boolean
 	// Null when unknown, such as when the Hugging Face Hub is unreachable.
 	size_bytes: number | null
@@ -248,6 +256,23 @@ export interface ModelList {
 
 export async function listModels(): Promise<ModelList> {
 	const response = await fetch('/api/models')
+	if (!response.ok)
+		throw new ApiError(await readErrorMessage(response), response.status)
+	return response.json()
+}
+
+export interface SystemRequirement {
+	name: string
+	detail: string
+}
+
+export interface SystemInfo {
+	backend: 'mlx' | 'gguf'
+	requirements: SystemRequirement[]
+}
+
+export async function getSystem(): Promise<SystemInfo> {
+	const response = await fetch('/api/system')
 	if (!response.ok)
 		throw new ApiError(await readErrorMessage(response), response.status)
 	return response.json()

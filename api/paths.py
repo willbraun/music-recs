@@ -6,6 +6,9 @@ from pathlib import Path
 DATA_DIR_ENV = "MUSIC_RECS_DATA_DIR"
 FRONTEND_DIR_ENV = "MUSIC_RECS_FRONTEND_DIR"
 PORT_ENV = "MUSIC_RECS_PORT"
+# Overrides where the native MOSS library is loaded from (dev builds, tests).
+MOSS_LIBRARY_ENV = "MUSIC_RECS_MOSS_LIBRARY"
+MOSS_LIBRARY_NAMES = {"win32": "moss_scorer.dll", "darwin": "libmoss_scorer.dylib"}
 DEFAULT_PORT = 8000
 LOG_FILE_NAME = "music-recs.log"
 
@@ -38,6 +41,17 @@ def get_port() -> int:
 
 def get_log_path() -> Path:
     return get_data_dir() / LOG_FILE_NAME
+
+
+def get_moss_library_path() -> Path:
+    """The MOSS scoring library: bundled when frozen, else the CMake build output in native/moss."""
+    configured = os.environ.get(MOSS_LIBRARY_ENV)
+    if configured is not None:
+        return Path(configured)
+    name = MOSS_LIBRARY_NAMES.get(sys.platform, "libmoss_scorer.so")
+    if IS_FROZEN:
+        return RESOURCE_DIR / "moss" / name
+    return Path(__file__).parent.parent / "native" / "moss" / "build" / name
 
 
 def get_ffmpeg_path() -> str | None:

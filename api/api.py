@@ -15,9 +15,11 @@ from appdb import AppDb
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from model_download import (MODEL_IDS, begin_download, get_download,
-                            get_model_size, is_download_active,
-                            is_model_downloaded, remove_model)
+from model_download import (begin_download, get_download, get_model_size,
+                            is_download_active, is_model_downloaded,
+                            remove_model)
+from model_registry import (ModelSpec, find_model_spec, get_backend,
+                            get_model_specs, get_requirements)
 from paths import IS_FROZEN, get_frontend_dir, get_log_path, get_port
 from pipeline import NO_TASTE_MESSAGE, download_missing_models, run
 from pydantic import (BaseModel, Field, StringConstraints, field_validator,
@@ -317,7 +319,7 @@ _download_start_lock = threading.Lock()
 
 
 def _require_model(model_id: str) -> None:
-    if model_id not in MODEL_IDS:
+    if find_model_spec(model_id) is None:
         raise HTTPException(status_code=404, detail="Unknown model")
 
 
@@ -325,21 +327,32 @@ def _is_busy(request: Request) -> bool:
     return any(not job.finished for job in list(request.app.state.jobs.values()))
 
 
-def _serialize_model(model_id: str) -> dict:
+def _serialize_model(spec: ModelSpec) -> dict:
     # Files can look complete while a download is still writing them, so an active download is never reported as downloaded.
-    downloaded = not is_download_active(model_id) and is_model_downloaded(model_id)
+    downloaded = not is_download_active(spec.id) and is_model_downloaded(spec.id)
     return {
-        "id": model_id,
+        "id": spec.id,
+        "name": spec.name,
+        "url": spec.url,
+        "purpose": spec.purpose,
+        "role": spec.role,
+        "quantization": spec.quantization,
         "downloaded": downloaded,
-        "size_bytes": get_model_size(model_id, downloaded),
-        "download": None if downloaded else get_download(model_id),
+        "size_bytes": get_model_size(spec.id, downloaded),
+        "download": None if downloaded else get_download(spec.id),
     }
 
 
 @app.get("/api/models")
 def list_models(request: Request) -> dict:
     # busy: a run or download is queued or running, so models cannot be removed.
-    return {"items": [_serialize_model(model_id) for model_id in MODEL_IDS], "busy": _is_busy(request)}
+    return {"items": [_serialize_model(spec) for spec in get_model_specs()], "busy": _is_busy(request)}
+
+
+@app.get("/api/system")
+def get_system() -> dict:
+    # What this machine runs the models with and needs, so the About page shows the backend's own requirements.
+    return {"backend": get_backend(), "requirements": get_requirements()}
 
 
 @app.post("/api/models/{model_id:path}/download", status_code=202)
@@ -354,7 +367,7 @@ def start_model_download(model_id: str, request: Request) -> dict:
             job = Job(model_id=model_id)
             request.app.state.jobs[uuid.uuid4().hex] = job
             request.app.state.queue.put(job)
-    return _serialize_model(model_id)
+    return _serialize_model(find_model_spec(model_id))
 
 
 @app.delete("/api/models/{model_id:path}", status_code=204)

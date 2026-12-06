@@ -3,6 +3,7 @@ import time
 from types import SimpleNamespace
 
 import model_download
+import model_registry
 import pytest
 from huggingface_hub.errors import LocalEntryNotFoundError
 from model_download import (RECONSTRUCT_BAR_NAME, TRANSFER_BAR_NAME,
@@ -249,6 +250,53 @@ def test_is_model_downloaded_checks_only_the_local_cache(monkeypatch: pytest.Mon
     assert is_model_downloaded("org/model")
     assert not is_model_downloaded("org/missing")
     assert calls[0] == (("org/model",), {"local_files_only": True})
+
+
+@pytest.fixture
+def gguf_backend(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(model_registry.BACKEND_ENV, "gguf")
+
+
+@pytest.mark.usefixtures("gguf_backend")
+def test_listed_files_limit_the_size_lookup_and_the_download(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple] = []
+
+    def fake_snapshot_download(*args, **kwargs):
+        calls.append((args, kwargs))
+        return _files((100, True))
+
+    monkeypatch.setattr("huggingface_hub.snapshot_download", fake_snapshot_download)
+
+    get_download_size("Qwen/Qwen3-8B-GGUF")
+    model_download._download_in_child("Qwen/Qwen3-8B-GGUF", model_download._ByteCounter(), SimpleNamespace(send=lambda _error: None))
+
+    assert calls[0] == (("Qwen/Qwen3-8B-GGUF",), {"dry_run": True, "allow_patterns": ["Qwen3-8B-Q4_K_M.gguf"]})
+    assert calls[1][1]["allow_patterns"] == ["Qwen3-8B-Q4_K_M.gguf"]
+
+
+@pytest.mark.usefixtures("gguf_backend")
+def test_a_model_with_listed_files_is_downloaded_only_when_every_file_is_cached(monkeypatch: pytest.MonkeyPatch) -> None:
+    cached = {"moss-lm-q8_0.gguf"}
+    monkeypatch.setattr(
+        "huggingface_hub.try_to_load_from_cache", lambda repo_id, name: f"/cache/{name}" if name in cached else None
+    )
+
+    assert not is_model_downloaded("scragnog/MOSS-Music-8B-Instruct-GGUF")
+
+    cached.add("moss-aud-f16.gguf")
+    assert is_model_downloaded("scragnog/MOSS-Music-8B-Instruct-GGUF")
+
+
+@pytest.mark.usefixtures("gguf_backend")
+def test_get_model_file_paths_returns_each_listed_file_from_the_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "huggingface_hub.hf_hub_download", lambda repo_id, name, local_files_only: f"/cache/{repo_id}/{name}"
+    )
+
+    assert model_download.get_model_file_paths("scragnog/MOSS-Music-8B-Instruct-GGUF") == {
+        "moss-lm-q8_0.gguf": "/cache/scragnog/MOSS-Music-8B-Instruct-GGUF/moss-lm-q8_0.gguf",
+        "moss-aud-f16.gguf": "/cache/scragnog/MOSS-Music-8B-Instruct-GGUF/moss-aud-f16.gguf",
+    }
 
 
 def _cache(*repos: SimpleNamespace) -> SimpleNamespace:

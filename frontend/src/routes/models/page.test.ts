@@ -1,4 +1,5 @@
 import type { ModelStatus } from '#lib/api.js'
+import { MOSS_ID, makeModelStatus, QWEN_ID } from '#lib/modelFixtures.js'
 import { cleanup, render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -34,20 +35,14 @@ vi.mock('#lib/modelCache.svelte.js', async (importOriginal) => ({
 
 import Page from './+page.svelte'
 
-const QWEN = 'Qwen/Qwen3-8B-MLX-4bit'
-const MOSS = 'FractalSurfer/MOSS-Music-8B-Instruct-mlx-5bit'
+const QWEN = QWEN_ID
+const MOSS = MOSS_ID
 
 function makeStatus(
 	id: string,
 	overrides: Partial<ModelStatus> = {}
 ): ModelStatus {
-	return {
-		id,
-		downloaded: false,
-		size_bytes: 1_000_000_000,
-		download: null,
-		...overrides,
-	}
+	return makeModelStatus(id, { size_bytes: 1_000_000_000, ...overrides })
 }
 
 beforeEach(() => {
@@ -173,10 +168,15 @@ describe('models page', () => {
 		).toBeInTheDocument()
 	})
 
-	it('skips a model the page has no details for', () => {
-		modelCache.items = [makeStatus('org/unknown'), makeStatus(MOSS)]
+	it('shows whatever models the API lists', () => {
+		modelCache.items = [
+			makeStatus('org/other', { name: 'Other model (GGUF q8_0)' }),
+		]
 		render(Page)
 
+		expect(
+			screen.getByRole('heading', { name: 'Other model (GGUF q8_0)' })
+		).toBeInTheDocument()
 		expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1)
 	})
 })

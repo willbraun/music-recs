@@ -5,10 +5,7 @@ from collections import deque
 from multiprocessing.connection import Connection
 from typing import Iterator
 
-# Plain constants so listing models does not import torch or mlx; analyze.py and queries.py load these ids.
-QUERY_MODEL_ID = "Qwen/Qwen3-8B-MLX-4bit"
-ANALYSIS_MODEL_ID = "FractalSurfer/MOSS-Music-8B-Instruct-mlx-5bit"
-MODEL_IDS = (QUERY_MODEL_ID, ANALYSIS_MODEL_ID)
+from model_registry import find_model_spec
 
 POLL_SECONDS = 1.0
 SPEED_WINDOW_SECONDS = 5.0
@@ -85,11 +82,23 @@ def _make_tqdm_class(counter: _ByteCounter):
     return CountingTqdm
 
 
+def _get_listed_files(model_id: str) -> tuple[str, ...] | None:
+    """Return the files the registry lists for the model, or None to use the whole repo (also for unknown ids)."""
+    spec = find_model_spec(model_id)
+    return None if spec is None else spec.files
+
+
+def _get_file_filter(model_id: str) -> dict:
+    # Only listed files are fetched: GGUF repos hold several quantizations and a full snapshot would download them all.
+    files = _get_listed_files(model_id)
+    return {} if files is None else {"allow_patterns": list(files)}
+
+
 def get_download_size(model_id: str) -> int | None:
     """Return the bytes still to download for the model, or None when no file size is known."""
     from huggingface_hub import snapshot_download
 
-    files = snapshot_download(model_id, dry_run=True)
+    files = snapshot_download(model_id, dry_run=True, **_get_file_filter(model_id))
     total = sum(file.file_size or 0 for file in files if file.will_download)
     return total or None
 
@@ -98,11 +107,27 @@ def is_model_downloaded(model_id: str) -> bool:
     from huggingface_hub import snapshot_download
     from huggingface_hub.errors import LocalEntryNotFoundError
 
+    listed_files = _get_listed_files(model_id)
+    if listed_files is not None:
+        from huggingface_hub import try_to_load_from_cache
+
+        # A snapshot folder can exist with only some of the listed files, so each one is checked.
+        return all(isinstance(try_to_load_from_cache(model_id, name), str) for name in listed_files)
     try:
         snapshot_download(model_id, local_files_only=True)
     except LocalEntryNotFoundError:
         return False
     return True
+
+
+def get_model_file_paths(model_id: str) -> dict[str, str]:
+    """Return the local path of each file the registry lists for the model; raises if one is not downloaded."""
+    from huggingface_hub import hf_hub_download
+
+    files = _get_listed_files(model_id)
+    if files is None:
+        raise ValueError(f"{model_id} does not list files")
+    return {name: hf_hub_download(model_id, name, local_files_only=True) for name in files}
 
 
 _remote_sizes: dict[str, tuple[int | None, float]] = {}
@@ -115,7 +140,7 @@ def _get_remote_size(model_id: str) -> int | None:
     if cached is not None and (cached[0] is not None or time.monotonic() - cached[1] < SIZE_RETRY_SECONDS):
         return cached[0]
     try:
-        files = snapshot_download(model_id, dry_run=True)
+        files = snapshot_download(model_id, dry_run=True, **_get_file_filter(model_id))
         size = sum(file.file_size or 0 for file in files) or None
     except Exception:
         size = None
@@ -199,7 +224,7 @@ def _download_in_child(model_id: str, counter: _ByteCounter, error_conn: Connect
     from huggingface_hub import snapshot_download
 
     try:
-        snapshot_download(model_id, tqdm_class=_make_tqdm_class(counter))
+        snapshot_download(model_id, tqdm_class=_make_tqdm_class(counter), **_get_file_filter(model_id))
     except BaseException as e:
         try:
             error_conn.send(e)

@@ -1,12 +1,31 @@
 <script lang="ts">
+	import { getSystem, type SystemInfo } from '#lib/api.js'
 	import { Button } from '#lib/components/ui/button/index.js'
-	import { MODELS } from '#lib/models.js'
+	import { modelCache, watchModelCache } from '#lib/modelCache.svelte.js'
 	import { checkForUpdates, RELEASES_URL, update } from '#lib/update.svelte.js'
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw'
+	import { onMount } from 'svelte'
 
 	const LINK_CLASS =
 		'rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
+
+	// The requirements and models depend on the computer's backend, so the API reports them.
+	let system = $state<SystemInfo | null>(null)
+	let systemError = $state<string | null>(null)
+
+	onMount(() => {
+		getSystem()
+			.then((info) => (system = info))
+			.catch(
+				(error) =>
+					(systemError =
+						error instanceof Error
+							? error.message
+							: 'Could not load the requirements')
+			)
+		return watchModelCache()
+	})
 
 	const STEPS = [
 		'Your taste profile describes the genres and artists you like and dislike.',
@@ -14,33 +33,6 @@
 		'The queries are searched on YouTube Music, and a short clip is taken from the middle of each studio song.',
 		'An audio model listens to each clip and decides whether you would like it, with a confidence score.',
 		'Songs you would like are recommended, and album artwork is looked up for each one.',
-	]
-
-	// Estimates from the model sizes, not measured minimums.
-	const REQUIREMENTS = [
-		{
-			name: 'Disk Space',
-			detail:
-				'At least 12 GB free for the two models, which are stored in the Hugging Face cache.',
-		},
-		{
-			name: 'Memory',
-			detail:
-				'16 GB or more of unified memory. The models load one at a time, so peak usage is around 9 GB while MOSS Music analyzes a clip, which covers its weights (about 8 GB) plus working memory for the audio. The rest is left for macOS and your other apps.',
-		},
-		{
-			name: 'Processor',
-			detail: 'Apple Silicon',
-		},
-		{
-			name: 'Operating System',
-			detail: 'macOS',
-		},
-		{
-			name: 'Internet',
-			detail:
-				'Needed to download the models from Hugging Face, search and fetch audio from YouTube Music, look up artwork from MusicBrainz and the Cover Art Archive, and check GitHub for new releases.',
-		},
 	]
 </script>
 
@@ -125,22 +117,30 @@
 		<h2 id="requirements-heading" class="text-xl font-semibold">
 			System Requirements
 		</h2>
-		<dl class="flex flex-col divide-y rounded-lg border text-sm">
-			{#each REQUIREMENTS as requirement (requirement.name)}
-				<div class="flex flex-col gap-1 p-4 sm:flex-row sm:gap-6">
-					<dt class="w-36 shrink-0 font-medium">{requirement.name}</dt>
-					<dd class="text-muted-foreground">{requirement.detail}</dd>
-				</div>
-			{/each}
-		</dl>
+		{#if system}
+			<dl class="flex flex-col divide-y rounded-lg border text-sm">
+				{#each system.requirements as requirement (requirement.name)}
+					<div class="flex flex-col gap-1 p-4 sm:flex-row sm:gap-6">
+						<dt class="w-36 shrink-0 font-medium">{requirement.name}</dt>
+						<dd class="text-muted-foreground">{requirement.detail}</dd>
+					</div>
+				{/each}
+			</dl>
+		{:else if systemError}
+			<p class="text-sm text-destructive" role="alert">{systemError}</p>
+		{:else}
+			<p class="text-sm text-muted-foreground" aria-busy="true">
+				Loading requirements...
+			</p>
+		{/if}
 	</section>
 
 	<section class="flex flex-col gap-3" aria-labelledby="licenses-heading">
 		<h2 id="licenses-heading" class="text-xl font-semibold">Model Licenses</h2>
 		<p class="text-muted-foreground">
-			This application supports {MODELS.map((model) => model.name).join(
-				' and '
-			)}, which are both licensed under the
+			This application supports {modelCache.items
+				.map((model) => model.name)
+				.join(' and ')}, which are both licensed under the
 			<a
 				class={LINK_CLASS}
 				href="/licenses/apache-2.0.txt"
@@ -152,7 +152,7 @@
 			and are not bundled with this application.
 		</p>
 		<ul class="flex list-disc flex-col gap-1.5 pl-5 text-muted-foreground">
-			{#each MODELS as model (model.id)}
+			{#each modelCache.items as model (model.id)}
 				<li>
 					<a
 						class={LINK_CLASS}

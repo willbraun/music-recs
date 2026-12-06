@@ -6,7 +6,6 @@ import {
 	type ModelList,
 	type ModelStatus,
 } from '#lib/api.js'
-import { findModel } from '#lib/models.js'
 import { run } from '#lib/run.svelte.js'
 import { toast } from 'svelte-sonner'
 
@@ -37,6 +36,15 @@ export function isDownloadActive(item: ModelStatus | undefined): boolean {
 		item?.download?.state === 'pending' ||
 		item?.download?.state === 'downloading'
 	)
+}
+
+export function findModelStatus(id: string): ModelStatus | undefined {
+	return modelCache.items.find((item) => item.id === id)
+}
+
+// An id the API does not list falls back to the id itself.
+export function getModelName(id: string): string {
+	return findModelStatus(id)?.name ?? id
 }
 
 // The API lists models in a fixed order, so the cards and panels do not jump around.
@@ -73,10 +81,9 @@ function applyList(list: ModelList) {
 	for (const item of list.items) {
 		const before = modelCache.items.find((existing) => existing.id === item.id)
 		if (isDownloadActive(before) && item.download?.state === 'failed')
-			toast.error(
-				`${findModel(item.id).name}: ${item.download.error ?? 'Download failed'}`,
-				{ duration: Infinity }
-			)
+			toast.error(`${item.name}: ${item.download.error ?? 'Download failed'}`, {
+				duration: Infinity,
+			})
 	}
 	modelCache.items = list.items
 	modelCache.busy = list.busy
@@ -122,9 +129,11 @@ export async function downloadMissingModels() {
 export async function removeModelFiles(id: string) {
 	if (modelCache.removing.includes(id)) return
 	modelCache.removing.push(id)
+	// Read before the removal reloads the list.
+	const name = getModelName(id)
 	try {
 		await removeModel(id)
-		toast.success(`Removed ${findModel(id).name}`)
+		toast.success(`Removed ${name}`)
 	} catch (error) {
 		toast.error(
 			error instanceof Error ? error.message : 'Could not remove the model',

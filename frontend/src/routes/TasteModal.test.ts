@@ -18,6 +18,7 @@ vi.mock('#lib/modelCache.svelte.js', async (importOriginal) => ({
 
 import DiscardTasteDialog from '#lib/components/DiscardTasteDialog.svelte'
 import { modelCache } from '#lib/modelCache.svelte.js'
+import { makeModelStatus } from '#lib/modelFixtures.js'
 import { clearTaste } from '#lib/taste.svelte.js'
 import { cancelLeave } from '#lib/tasteDraft.svelte.js'
 import TasteModal from './TasteModal.svelte'
@@ -26,13 +27,7 @@ function makeModel(
 	id: string,
 	overrides: Partial<ModelStatus> = {}
 ): ModelStatus {
-	return {
-		id,
-		downloaded: false,
-		size_bytes: null,
-		download: null,
-		...overrides,
-	}
+	return makeModelStatus(id, { size_bytes: null, ...overrides })
 }
 
 beforeEach(() => {

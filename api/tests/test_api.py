@@ -4,11 +4,13 @@ import threading
 from pathlib import Path
 from types import SimpleNamespace
 
+import model_registry
 import pytest
 from appdb import AppDb
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from model_download import begin_download, fail_download
+from model_registry import ModelSpec
 from pydantic import ValidationError
 from taste_profile import TasteProfile
 
@@ -436,26 +438,60 @@ def test_process_jobs_runs_a_download_job_for_its_model(monkeypatch: pytest.Monk
 
 @pytest.fixture
 def models(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
-    """Replaces the Hugging Face cache layer; `downloaded` holds the ids on disk and `removed` the ids deleted."""
+    """Replaces the model list and the Hugging Face cache layer; `downloaded` holds the ids on disk and `removed` the ids deleted."""
     state = SimpleNamespace(downloaded=set(), removed=[])
-    monkeypatch.setattr(api, "MODEL_IDS", ("org/a", "org/b"))
+    specs = tuple(
+        ModelSpec(
+            id=f"org/{name}",
+            repo_id=f"org/{name}",
+            files=None,
+            name=f"Model {name}",
+            url=f"https://huggingface.co/org/{name}",
+            purpose=f"Purpose {name}",
+            role=role,
+            quantization="4-bit",
+        )
+        for name, role in (("a", "query"), ("b", "analysis"))
+    )
+    monkeypatch.setenv(model_registry.BACKEND_ENV, "mlx")
+    monkeypatch.setitem(model_registry._SPECS_BY_BACKEND, "mlx", specs)
     monkeypatch.setattr(api, "is_model_downloaded", lambda model_id: model_id in state.downloaded)
     monkeypatch.setattr(api, "get_model_size", lambda model_id, downloaded: 100 if downloaded else 200)
     monkeypatch.setattr(api, "remove_model", state.removed.append)
     return state
 
 
-def test_list_models_reports_downloaded_state_size_and_progress(client: TestClient, models: SimpleNamespace) -> None:
+def test_list_models_reports_metadata_downloaded_state_size_and_progress(client: TestClient, models: SimpleNamespace) -> None:
     models.downloaded.add("org/a")
     begin_download("org/b", 200)
 
     body = client.get("/api/models").json()
 
     assert body["busy"] is False
-    assert body["items"][0] == {"id": "org/a", "downloaded": True, "size_bytes": 100, "download": None}
+    assert body["items"][0] == {
+        "id": "org/a",
+        "name": "Model a",
+        "url": "https://huggingface.co/org/a",
+        "purpose": "Purpose a",
+        "role": "query",
+        "quantization": "4-bit",
+        "downloaded": True,
+        "size_bytes": 100,
+        "download": None,
+    }
+    assert body["items"][1]["role"] == "analysis"
     assert body["items"][1]["downloaded"] is False
     assert body["items"][1]["size_bytes"] == 200
     assert body["items"][1]["download"]["state"] == "pending"
+
+
+def test_get_system_reports_the_backend_and_its_requirements(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(model_registry.BACKEND_ENV, "gguf")
+
+    body = client.get("/api/system").json()
+
+    assert body["backend"] == "gguf"
+    assert {"name": "Operating system", "detail": "Windows 10 or 11 (64-bit)"} in body["requirements"]
 
 
 def test_list_models_does_not_report_a_model_as_downloaded_while_it_downloads(client: TestClient, models: SimpleNamespace) -> None:

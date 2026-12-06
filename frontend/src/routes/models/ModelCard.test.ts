@@ -1,20 +1,12 @@
 import type { ModelStatus } from '#lib/api.js'
-import { MODELS } from '#lib/models.js'
+import { MOSS_ID, makeModelStatus } from '#lib/modelFixtures.js'
 import { cleanup, render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ModelCard from './ModelCard.svelte'
 
-const info = MODELS[1]
-
 function makeStatus(overrides: Partial<ModelStatus> = {}): ModelStatus {
-	return {
-		id: info.id,
-		downloaded: false,
-		size_bytes: 16_500_000_000,
-		download: null,
-		...overrides,
-	}
+	return makeModelStatus(MOSS_ID, { size_bytes: 16_500_000_000, ...overrides })
 }
 
 const onDownload = vi.fn()
@@ -29,7 +21,6 @@ function renderCard(
 	} = {}
 ) {
 	return render(ModelCard, {
-		info,
 		status,
 		isBusy: false,
 		busyWith: 'run',
@@ -52,7 +43,7 @@ afterEach(() => {
 })
 
 describe('ModelCard', () => {
-	it('shows the name, purpose and size', () => {
+	it('shows the name, purpose, size and quantization', () => {
 		renderCard(makeStatus())
 
 		expect(
@@ -60,8 +51,20 @@ describe('ModelCard', () => {
 				name: 'MOSS Music 8B Instruct (MLX 5-bit)',
 			})
 		).toBeInTheDocument()
-		expect(screen.getByText(info.purpose)).toBeInTheDocument()
+		expect(screen.getByText(makeStatus().purpose)).toBeInTheDocument()
 		expect(screen.getByText('16.5 GB')).toBeInTheDocument()
+		expect(screen.getByText('MLX 5-bit')).toBeInTheDocument()
+	})
+
+	it('shows whatever name and quantization the API reports', () => {
+		renderCard(
+			makeStatus({ name: 'Other model (GGUF q8_0)', quantization: 'q8_0' })
+		)
+
+		expect(
+			screen.getByRole('heading', { name: 'Other model (GGUF q8_0)' })
+		).toBeInTheDocument()
+		expect(screen.getByText('q8_0')).toBeInTheDocument()
 	})
 
 	it('links to the model on Hugging Face in a new tab', () => {

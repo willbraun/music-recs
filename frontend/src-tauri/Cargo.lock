@@ -2026,13 +2026,14 @@ dependencies = [
 
 [[package]]
 name = "music-recs"
-version = "0.1.0"
+version = "1.2.1"
 dependencies = [
  "libc",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-opener",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

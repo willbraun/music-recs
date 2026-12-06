@@ -32,7 +32,7 @@ if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
 	"$ROOT/scripts/sign-api.sh"
 fi
 
-(cd "$ROOT/frontend" && npm run tauri:build)
+(cd "$ROOT/frontend" && npm run tauri:build:mac)
 
 # Sign the Tauri app bundle if APPLE_SIGNING_IDENTITY is set
 if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then

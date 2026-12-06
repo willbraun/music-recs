@@ -1,15 +1,10 @@
-import gc
 import json
 import math
 import random
 import re
 from dataclasses import dataclass
-from functools import lru_cache
 
-import mlx.core as mx
-from mlx_lm import generate, load
-from mlx_lm.sample_utils import make_sampler
-from model_download import QUERY_MODEL_ID
+from inference import get_query_model
 
 # Budget for one JSON string and its separator; the array needs room for every query.
 TOKENS_PER_QUERY = 24
@@ -45,17 +40,9 @@ def allocate_tiers(n: int, exploration: int) -> list[str]:
     return tiers
 
 
-@lru_cache(maxsize=1)
-def _load():
-    model, tokenizer = load(QUERY_MODEL_ID)
-    return model, tokenizer
-
-
 def unload_model() -> None:
     """Release the query model so its memory is free for the audio model."""
-    _load.cache_clear()
-    gc.collect()
-    mx.clear_cache()
+    get_query_model().unload()
 
 
 def _build_prompt(taste: str, tiers: list[str], avoid_artists: list[str]) -> str:
@@ -89,18 +76,7 @@ def _get_fallback_queries(taste: str, liked_artists: list[str]) -> list[str]:
 
 
 def _generate_text(prompt: str, n: int) -> str:
-    model, tokenizer = _load()
-    # Thinking is off so the token budget goes to the JSON array, not to a reasoning preamble.
-    chat_prompt = tokenizer.apply_chat_template(
-        [{"role": "user", "content": prompt}], add_generation_prompt=True, enable_thinking=False
-    )
-    return generate(
-        model,
-        tokenizer,
-        chat_prompt,
-        max_tokens=n * TOKENS_PER_QUERY,
-        sampler=make_sampler(temp=TEMPERATURE),
-    )
+    return get_query_model().generate(prompt, max_tokens=n * TOKENS_PER_QUERY, temperature=TEMPERATURE)
 
 
 def generate_queries(

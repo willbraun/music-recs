@@ -67,6 +67,7 @@ import {
 	resetProfileSettings,
 } from '#lib/profileSettings.svelte.js'
 import { modelCache } from '#lib/modelCache.svelte.js'
+import { makeModelStatus } from '#lib/modelFixtures.js'
 import { run } from '#lib/run.svelte.js'
 import { clearTaste, saveTasteResult, taste } from '#lib/taste.svelte.js'
 import Page from './+page.svelte'
@@ -87,13 +88,7 @@ function makeModel(
 	id: string,
 	overrides: Partial<ModelStatus> = {}
 ): ModelStatus {
-	return {
-		id,
-		downloaded: false,
-		size_bytes: 2_000_000_000,
-		download: null,
-		...overrides,
-	}
+	return makeModelStatus(id, { size_bytes: 2_000_000_000, ...overrides })
 }
 
 function makeActiveDownload(

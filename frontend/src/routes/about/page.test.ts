@@ -1,18 +1,44 @@
-import { cleanup, render, screen, within } from '@testing-library/svelte'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { checkForUpdatesMock } = vi.hoisted(() => ({
-	checkForUpdatesMock: vi.fn(),
-}))
+const { checkForUpdatesMock, getSystemMock, watchModelCacheMock, modelCache } =
+	vi.hoisted(() => ({
+		checkForUpdatesMock: vi.fn(),
+		getSystemMock: vi.fn(),
+		watchModelCacheMock: vi.fn(),
+		modelCache: { status: 'ready', items: [] as unknown[] },
+	}))
 
 vi.mock('#lib/update.svelte.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/update.svelte.js')>()),
 	checkForUpdates: checkForUpdatesMock,
 }))
+vi.mock('#lib/api.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/api.js')>()),
+	getSystem: getSystemMock,
+}))
+vi.mock('#lib/modelCache.svelte.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/modelCache.svelte.js')>()),
+	modelCache,
+	watchModelCache: watchModelCacheMock,
+}))
 
+import { MOSS_ID, makeModelStatus, QWEN_ID } from '#lib/modelFixtures.js'
 import { update } from '#lib/update.svelte.js'
 import Page from './+page.svelte'
+
+beforeEach(() => {
+	getSystemMock.mockReset().mockResolvedValue({
+		backend: 'mlx',
+		requirements: [
+			{ name: 'Disk space', detail: 'At least 12 GB free.' },
+			{ name: 'Processor', detail: 'Apple Silicon' },
+		],
+	})
+	watchModelCacheMock.mockReset().mockReturnValue(() => {})
+	modelCache.items = [makeModelStatus(QWEN_ID), makeModelStatus(MOSS_ID)]
+})
 
 afterEach(() => {
 	cleanup()
@@ -57,24 +83,39 @@ describe('about page', () => {
 		expect(link).toHaveAttribute('target', '_blank')
 	})
 
-	it('lists the system requirements', () => {
+	it('lists the system requirements the API reports', async () => {
 		render(Page)
 		const section = screen.getByRole('region', { name: 'System Requirements' })
 
-		for (const term of [
-			'Disk Space',
-			'Memory',
-			'Processor',
-			'Operating System',
-			'Internet',
-		]) {
-			expect(within(section).getByText(term)).toBeInTheDocument()
-		}
+		expect(within(section).getByText('Loading requirements...')).toBeVisible()
+		expect(await within(section).findByText('Disk space')).toBeInTheDocument()
+		expect(within(section).getByText('At least 12 GB free.')).toBeInTheDocument()
+		expect(within(section).getByText('Apple Silicon')).toBeInTheDocument()
 	})
 
-	it('lists the model licenses with repository and license links', () => {
+	it('shows an error when the requirements cannot be loaded', async () => {
+		getSystemMock.mockRejectedValue(new Error('Request failed (500)'))
+		render(Page)
+
+		expect(await screen.findByRole('alert')).toHaveTextContent(
+			'Request failed (500)'
+		)
+	})
+
+	it('watches the models while mounted and stops on unmount', () => {
+		const stopWatching = vi.fn()
+		watchModelCacheMock.mockReturnValue(stopWatching)
+		const { unmount } = render(Page)
+
+		expect(watchModelCacheMock).toHaveBeenCalledOnce()
+		unmount()
+		expect(stopWatching).toHaveBeenCalledOnce()
+	})
+
+	it('lists the model licenses with repository and license links', async () => {
 		render(Page)
 		const section = screen.getByRole('region', { name: 'Model Licenses' })
+		await waitFor(() => expect(getSystemMock).toHaveBeenCalled())
 
 		expect(
 			within(section).getByText(/both licensed under the/)

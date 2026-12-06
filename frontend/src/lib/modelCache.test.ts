@@ -17,6 +17,7 @@ vi.mock('#lib/api.js', () => ({
 vi.mock('svelte-sonner', () => ({ toast: toastMock }))
 
 import { run } from '#lib/run.svelte.js'
+import { MOSS_ID, makeModelStatus, QWEN_ID } from './modelFixtures'
 import {
 	areModelsDownloaded,
 	downloadMissingModels,
@@ -29,20 +30,14 @@ import {
 	watchModelCache,
 } from './modelCache.svelte'
 
-const MOSS = 'FractalSurfer/MOSS-Music-8B-Instruct-mlx-5bit'
-const QWEN = 'Qwen/Qwen3-8B-MLX-4bit'
+const MOSS = MOSS_ID
+const QWEN = QWEN_ID
 
 function makeStatus(
 	id: string,
 	overrides: Partial<ModelStatus> = {}
 ): ModelStatus {
-	return {
-		id,
-		downloaded: false,
-		size_bytes: 1000,
-		download: null,
-		...overrides,
-	}
+	return makeModelStatus(id, overrides)
 }
 
 function makeDownloading(

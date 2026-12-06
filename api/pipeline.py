@@ -139,7 +139,8 @@ def run(profile_id: int, count: int, exploration: int, appdb: AppDb) -> Iterator
     """
     # Heavy imports are deferred so server startup stays fast.
     from analyze import analyze
-    from model_download import ANALYSIS_MODEL_ID, QUERY_MODEL_ID
+    from inference import check_hardware
+    from model_registry import get_model_spec
     from queries import generate_queries
 
     # 1. Load the current taste and the ids that must not be recommended again.
@@ -153,8 +154,11 @@ def run(profile_id: int, count: int, exploration: int, appdb: AppDb) -> Iterator
     frequent_artists = [artist for artist, n in artist_counts.items() if n >= FREQUENT_ARTIST_RECOMMENDATIONS]
     yield {"type": "started", "count": count, "exploration": exploration}
 
-    # 2. Download every model this run needs now, so no later step stalls on a download.
-    yield from download_missing_models([QUERY_MODEL_ID, ANALYSIS_MODEL_ID])
+    # 2. Stop now if this computer cannot run the models, before downloading them.
+    check_hardware()
+
+    # 3. Download every model this run needs now, so no later step stalls on a download.
+    yield from download_missing_models([get_model_spec("query").id, get_model_spec("analysis").id])
 
     analyzed = 0
     recommended = 0
@@ -166,7 +170,7 @@ def run(profile_id: int, count: int, exploration: int, appdb: AppDb) -> Iterator
     seen_artists: set[str] = set()
     with tempfile.TemporaryDirectory(prefix="music-recs-") as workdir:
         for _ in range(MAX_ROUNDS):
-            # 3. Generate the search queries, one per candidate song at most, split across tiers by `exploration`.
+            # 4. Generate the search queries, one per candidate song at most, split across tiers by `exploration`.
             generated = generate_queries(
                 taste,
                 saved_taste.profile.liked_artists,
@@ -180,7 +184,7 @@ def run(profile_id: int, count: int, exploration: int, appdb: AppDb) -> Iterator
             used_queries.update({query.casefold(): query for query, _ in searches})
             yield {"type": "queries", "queries": [{"query": q, "tier": tier} for q, tier in searches]}
 
-            # 4. Download clips for each query and analyze them one at a time, stopping once enough are recommended.
+            # 5. Download clips for each query and analyze them one at a time, stopping once enough are recommended.
             yield {"type": "fetching"}
             with ThreadPoolExecutor(max_workers=1) as pool:
                 songs = _find_songs(
@@ -210,11 +214,11 @@ def run(profile_id: int, count: int, exploration: int, appdb: AppDb) -> Iterator
                         }
                         yield {"type": "analyzing", "index": analyzed, "recommended_count": recommended, **result}
 
-                        # 5. Ask the audio model for a verdict; the clip is no longer needed after.
+                        # 6. Ask the audio model for a verdict; the clip is no longer needed after.
                         verdict = analyze(song.clip_path, taste, exploration)
                         song.clip_path.unlink(missing_ok=True)
 
-                        # 6. Cache the song so later runs skip it, then report.
+                        # 7. Cache the song so later runs skip it, then report.
                         appdb.add_song(
                             profile_id,
                             song.video_id,

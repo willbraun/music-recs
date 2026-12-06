@@ -9,9 +9,11 @@
 		removeModelFiles,
 		watchModelCache,
 	} from '#lib/modelCache.svelte.js'
-	import { MODELS } from '#lib/models.js'
 	import { onMount } from 'svelte'
 	import ModelCard from './ModelCard.svelte'
+
+	// The models are not known until the API answers; this many placeholders stand in for the query and analysis models.
+	const PLACEHOLDER_COUNT = 2
 
 	onMount(watchModelCache)
 
@@ -39,7 +41,7 @@
 			aria-busy="true"
 			aria-label="Loading models"
 		>
-			{#each MODELS as model (model.id)}
+			{#each { length: PLACEHOLDER_COUNT } as _, index (index)}
 				<Skeleton class="h-56 w-full" />
 			{/each}
 		</div>
@@ -53,20 +55,16 @@
 	{:else}
 		<ul class="flex flex-col gap-4">
 			{#each modelCache.items as status (status.id)}
-				{@const info = MODELS.find((model) => model.id === status.id)}
-				{#if info}
-					<li>
-						<ModelCard
-							{info}
-							{status}
-							isBusy={modelCache.busy}
-							{busyWith}
-							isRemoving={modelCache.removing.includes(status.id)}
-							onDownload={() => downloadModel(status.id)}
-							onRemove={() => removeModelFiles(status.id)}
-						/>
-					</li>
-				{/if}
+				<li>
+					<ModelCard
+						{status}
+						isBusy={modelCache.busy}
+						{busyWith}
+						isRemoving={modelCache.removing.includes(status.id)}
+						onDownload={() => downloadModel(status.id)}
+						onRemove={() => removeModelFiles(status.id)}
+					/>
+				</li>
 			{/each}
 		</ul>
 	{/if}

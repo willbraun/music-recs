@@ -5,13 +5,11 @@
 	import { Button } from '#lib/components/ui/button/index.js'
 	import * as Dialog from '#lib/components/ui/dialog/index.js'
 	import { formatBytes } from '#lib/format.js'
-	import type { ModelInfo } from '#lib/models.js'
 	import DownloadIcon from '@lucide/svelte/icons/download'
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
 	import Trash2Icon from '@lucide/svelte/icons/trash-2'
 
 	let {
-		info,
 		status,
 		isBusy,
 		busyWith,
@@ -19,7 +17,6 @@
 		onDownload,
 		onRemove,
 	}: {
-		info: ModelInfo
 		status: ModelStatus
 		// A run or download is queued or running, so the model cannot be removed.
 		isBusy: boolean
@@ -56,19 +53,19 @@
 
 <section
 	class="flex flex-col gap-4 rounded-lg border bg-card p-5 text-sm text-card-foreground"
-	aria-labelledby="model-{info.id}-name"
+	aria-labelledby="model-{status.id}-name"
 >
 	<div class="flex items-start justify-between gap-4">
 		<div class="flex min-w-0 items-center gap-2">
-			<h2 id="model-{info.id}-name" class="truncate text-lg font-semibold">
-				{info.name}
+			<h2 id="model-{status.id}-name" class="truncate text-lg font-semibold">
+				{status.name}
 			</h2>
 			<a
 				class="shrink-0 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-				href={info.url}
+				href={status.url}
 				target="_blank"
 				rel="noopener noreferrer"
-				aria-label="Open {info.name} on Hugging Face"
+				aria-label="Open {status.name} on Hugging Face"
 				title="Open on Hugging Face"
 			>
 				<ExternalLinkIcon class="size-4" />
@@ -77,7 +74,7 @@
 		<Badge variant={badge.variant}>{badge.label}</Badge>
 	</div>
 
-	<p class="text-muted-foreground">{info.purpose}</p>
+	<p class="text-muted-foreground">{status.purpose}</p>
 
 	<dl class="flex flex-wrap gap-x-8 gap-y-1">
 		<div class="flex gap-2">
@@ -88,13 +85,17 @@
 					: formatBytes(status.size_bytes)}
 			</dd>
 		</div>
+		<div class="flex gap-2">
+			<dt class="text-muted-foreground">Quantization</dt>
+			<dd class="font-medium">{status.quantization}</dd>
+		</div>
 	</dl>
 
 	{#if activeDownload}
 		<DownloadProgress
 			download={activeDownload}
 			state={activeDownload.state}
-			name={info.name}
+			name={status.name}
 		/>
 	{:else if download?.state === 'failed'}
 		<p class="text-destructive" role="alert">
@@ -108,7 +109,7 @@
 				type="button"
 				aria-label="{download?.state === 'failed'
 					? 'Retry'
-					: 'Download'} {info.name}"
+					: 'Download'} {status.name}"
 				onclick={onDownload}
 			>
 				<DownloadIcon />
@@ -119,7 +120,7 @@
 		<div class="flex flex-wrap items-center gap-3">
 			<Button
 				type="button"
-				aria-label="Remove {info.name}"
+				aria-label="Remove {status.name}"
 				disabled={isBusy || isRemoving}
 				onclick={() => (isConfirmOpen = true)}
 			>
@@ -138,7 +139,7 @@
 <Dialog.Root bind:open={isConfirmOpen}>
 	<Dialog.Content>
 		<Dialog.Header>
-			<Dialog.Title>Remove {info.name}?</Dialog.Title>
+			<Dialog.Title>Remove {status.name}?</Dialog.Title>
 			<Dialog.Description>
 				This deletes the downloaded files
 				{#if status.size_bytes !== null}

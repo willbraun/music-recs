@@ -11,7 +11,6 @@
 		getMissingModelsSize,
 		modelCache,
 	} from '#lib/modelCache.svelte.js'
-	import { findModel } from '#lib/models.js'
 	import { requestLeave, tasteDraft } from '#lib/tasteDraft.svelte.js'
 	import DownloadIcon from '@lucide/svelte/icons/download'
 	import TasteForm from './taste/TasteForm.svelte'
@@ -112,8 +111,7 @@
 				{:else}
 					{#each failures as item (item.id)}
 						<p class="text-destructive" role="alert">
-							{findModel(item.id).name}: {item.download?.error ??
-								'Download failed'}
+							{item.name}: {item.download?.error ?? 'Download failed'}
 						</p>
 					{/each}
 					<div class="flex flex-wrap items-center gap-3">
