@@ -15,6 +15,7 @@ permissions:
 
 jobs:
   build:
+    # Pinned Windows runner version is important for the release to ensure consistent build environment and reproducible artifacts.
     runs-on: windows-2025
     timeout-minutes: 120
     env:
