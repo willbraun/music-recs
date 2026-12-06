@@ -36,6 +36,15 @@ def check_gpu() -> None:
         raise RuntimeError("This build of Music Recs has no GPU support for the query model.")
 
 
+def check_native_libraries() -> str:
+    """Load both native libraries the way a run does, so a packaging mistake fails at once; returns a summary."""
+    from llama_cpp import llama_supports_gpu_offload
+
+    moss_path = get_moss_library_path()
+    moss_gpu = MossLibrary(moss_path).is_gpu_available()
+    return f"MOSS library {moss_path} loaded (GPU available: {moss_gpu}); llama.cpp GPU offload: {llama_supports_gpu_offload()}"
+
+
 class _Unloadable(Protocol):
     def unload(self) -> None: ...
 

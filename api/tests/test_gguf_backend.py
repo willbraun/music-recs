@@ -243,3 +243,14 @@ def test_loading_the_audio_model_unloads_the_query_model() -> None:
     gguf_backend.MossAudioModel(MOSS_ID).yes_probability(Path("a.wav"), "question")
 
     assert FakeLlama.instances[0].is_closed is True
+
+
+def test_check_native_libraries_reports_both_libraries(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(gguf_backend, "MossLibrary", FakeProbeLibrary)
+    monkeypatch.setattr(gguf_backend, "get_moss_library_path", lambda: "/bundle/moss_scorer.dll")
+
+    summary = gguf_backend.check_native_libraries()
+
+    assert "/bundle/moss_scorer.dll" in summary
+    assert "GPU available: True" in summary
+    assert "GPU offload: True" in summary

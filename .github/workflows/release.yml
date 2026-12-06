@@ -21,12 +21,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    # Add a matrix (e.g. a Windows entry) here when other platforms are supported.
-    # Use pinned versions to ensure consistent release build environments.
-    runs-on: macos-26
-    timeout-minutes: 120
-    environment: production-release
+  # Everything that can reject the release runs first and without secrets, so no platform builds from a bad request.
+  validate:
+    runs-on: ubuntu-latest
     env:
       VERSION: ${{ inputs.version }}
       PRERELEASE: ${{ inputs.prerelease }}
@@ -52,6 +49,32 @@ jobs:
             exit 1
           fi
 
+      - uses: actions/checkout@v7
+
+      - name: Check version is new and matches Cargo.toml
+        id: source
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+            echo "Tag $VERSION already exists" >&2
+            exit 1
+          fi
+          CARGO_VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' frontend/src-tauri/Cargo.toml | head -1)"
+          # A prerelease suffix (-rc1) is part of the tag only; Cargo.toml holds the base version.
+          if [ "v$CARGO_VERSION" != "${VERSION%%-*}" ]; then
+            echo "Cargo.toml version v$CARGO_VERSION does not match ${VERSION%%-*}" >&2
+            exit 1
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build-macos:
+    needs: validate
+    # Use pinned versions to ensure consistent release build environments.
+    runs-on: macos-26
+    timeout-minutes: 120
+    environment: production-release
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
       - name: Check signing secrets are set
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -71,21 +94,8 @@ jobs:
           exit $missing
 
       - uses: actions/checkout@v7
-
-      - name: Check version is new and matches Cargo.toml
-        id: source
-        run: |
-          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
-            echo "Tag $VERSION already exists" >&2
-            exit 1
-          fi
-          CARGO_VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' frontend/src-tauri/Cargo.toml | head -1)"
-          # A prerelease suffix (-rc1) is part of the tag only; Cargo.toml holds the base version.
-          if [ "v$CARGO_VERSION" != "${VERSION%%-*}" ]; then
-            echo "Cargo.toml version v$CARGO_VERSION does not match ${VERSION%%-*}" >&2
-            exit 1
-          fi
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
 
       - uses: actions/setup-node@v7
         with:
@@ -149,7 +159,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: release-assets
+          name: macos-release-assets
           path: release-assets/*
           if-no-files-found: error
 
@@ -158,21 +168,39 @@ jobs:
         run: |
           if [ -n "${KEYCHAIN:-}" ]; then security delete-keychain "$KEYCHAIN" || true; fi
 
+  # No signing secrets: the Windows installer is not code-signed yet, so this job never gets the production-release environment.
+  build-windows:
+    needs: validate
+    uses: ./.github/workflows/build-windows.yml
+    with:
+      ref: ${{ needs.validate.outputs.sha }}
+
   publish:
-    needs: build
+    needs: [validate, build-macos, build-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: release-assets
+          name: macos-release-assets
           path: release-assets
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-installer
+          path: windows-installer
+      - name: Stage the Windows installer
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          NAME="Music-Recs-${VERSION#v}-windows-x64-setup.exe"
+          mv windows-installer/*.exe "release-assets/$NAME"
+          (cd release-assets && sha256sum "$NAME" > "$NAME.sha256")
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
-          SHA: ${{ needs.build.outputs.sha }}
+          SHA: ${{ needs.validate.outputs.sha }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
           FLAGS=()

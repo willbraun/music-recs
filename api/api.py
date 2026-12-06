@@ -414,6 +414,12 @@ if frontend_dir is not None:
 if __name__ == "__main__":
     # Required so a frozen build's spawned download processes run their target instead of the server.
     multiprocessing.freeze_support()
+    if "--check-native" in sys.argv:
+        # CI runs this against the frozen Windows build to prove the bundled inference libraries load.
+        from inference.gguf_backend import check_native_libraries
+
+        print(check_native_libraries())
+        sys.exit(0)
     if IS_FROZEN:
         _redirect_output_to_log()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")

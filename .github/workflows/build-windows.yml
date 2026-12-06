@@ -1,0 +1,143 @@
+# Unsigned Windows build with the real Vulkan libraries, used by CI and by the release.
+# The runner has no GPU, so the smoke test runs on the CPU.
+name: Build Windows
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Commit to build; empty builds the triggering commit.'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    env:
+      VULKAN_VERSION: 1.4.357.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: api/requirements.windows.lock
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/src-tauri
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: latest
+          ninjaVersion: latest
+
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          .venv\Scripts\pip install -r api/requirements.windows.lock
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm ci --prefix frontend
+
+      - name: Restore the Vulkan SDK
+        id: vulkan-cache
+        uses: actions/cache@v6
+        with:
+          path: C:\VulkanSDK
+          key: vulkan-sdk-${{ env.VULKAN_VERSION }}
+
+      - name: Install the Vulkan SDK
+        if: steps.vulkan-cache.outputs.cache-hit != 'true'
+        run: |
+          curl.exe -L --fail -o "$env:RUNNER_TEMP\VulkanSDK-Installer.exe" "https://sdk.lunarg.com/sdk/download/$env:VULKAN_VERSION/windows/vulkansdk-windows-X64-$env:VULKAN_VERSION.exe"
+          & "$env:RUNNER_TEMP\VulkanSDK-Installer.exe" --accept-licenses --default-answer --confirm-command install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Use the Vulkan SDK
+        run: |
+          Add-Content $env:GITHUB_ENV "VULKAN_SDK=C:\VulkanSDK\$env:VULKAN_VERSION"
+          Add-Content $env:GITHUB_PATH "C:\VulkanSDK\$env:VULKAN_VERSION\Bin"
+
+      # The MOSS library and the llama-cpp-python wheel take a long time to compile and only change with these inputs.
+      - name: Restore the native libraries
+        id: native-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            native/moss/build
+            native/wheels
+          key: native-windows-${{ hashFiles('native/moss/**', '!native/moss/build/**', 'scripts/build-native.ps1', 'api/requirements.txt') }}
+
+      - name: Build the native libraries
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: scripts/build-native.ps1
+
+      - name: Install the cached llama-cpp-python wheel
+        if: steps.native-cache.outputs.cache-hit == 'true'
+        run: |
+          $wheel = (Get-ChildItem native/wheels -Filter "llama_cpp_python-*.whl").FullName
+          .venv\Scripts\pip install --force-reinstall --no-deps $wheel
+
+      - run: scripts/build.ps1 -SkipNative
+
+      - name: Check bundle output
+        run: |
+          $nsis = "frontend/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis"
+          if (-not (Test-Path "$nsis/*.exe")) { throw "No NSIS installer in $nsis" }
+          Get-ChildItem "$nsis/*.exe" | Select-Object Name, Length
+          foreach ($file in "moss/moss_scorer.dll", "llama_cpp/lib/llama.dll") {
+            if (-not (Test-Path "api/dist/music-recs-api/_internal/$file")) { throw "$file is missing from the frozen API" }
+          }
+
+      - name: Smoke test the frozen API
+        run: |
+          $api = "api/dist/music-recs-api/music-recs-api.exe"
+          # Loads the MOSS library and llama.cpp from inside the bundle.
+          & $api --check-native
+          if ($LASTEXITCODE -ne 0) { throw "The frozen API could not load its native libraries" }
+
+          $dataDir = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "music-recs-data")).FullName
+          $env:MUSIC_RECS_PORT = "18765"
+          $env:MUSIC_RECS_DATA_DIR = $dataDir
+          # The runner has no GPU, and a run refuses to start without one unless the CPU is allowed.
+          $env:MUSIC_RECS_ALLOW_CPU = "1"
+          $process = Start-Process -FilePath $api -PassThru
+          try {
+            for ($attempt = 0; $attempt -lt 60; $attempt++) {
+              try {
+                # /api/profiles needs no X-Profile-Id header and reads the migrated database.
+                Invoke-WebRequest -UseBasicParsing http://127.0.0.1:18765/api/profiles | Out-Null
+                exit 0
+              } catch {
+                Start-Sleep -Seconds 2
+              }
+            }
+            Write-Host "Frozen API did not respond"
+            # The frozen API logs to a file, not the console.
+            Get-Content (Join-Path $dataDir "music-recs.log") -ErrorAction SilentlyContinue
+            exit 1
+          } finally {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: frontend/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14

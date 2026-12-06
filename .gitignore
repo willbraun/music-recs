@@ -13,6 +13,7 @@ app.db-shm
 api/build/
 api/dist/
 native/moss/build/
+native/wheels/
 
 # Environment variables
 .env

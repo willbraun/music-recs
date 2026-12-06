@@ -26,7 +26,12 @@ cmake --build $MossBuild
 if ($LASTEXITCODE -ne 0) { throw "Building the MOSS library failed" }
 
 # llama-cpp-python compiles llama.cpp itself, so the build flags go in through CMAKE_ARGS.
+# The wheel is kept in native\wheels so CI can cache it and install it without compiling again.
 $env:CMAKE_ARGS = $GgmlFlags -join " "
 $env:FORCE_CMAKE = "1"
-& $Python -m pip install "llama-cpp-python==$LlamaCppPythonVersion" --no-binary llama-cpp-python --no-cache-dir --force-reinstall
+$Wheels = Join-Path $Root "native\wheels"
+Remove-Item -Recurse -Force $Wheels -ErrorAction SilentlyContinue
+& $Python -m pip wheel "llama-cpp-python==$LlamaCppPythonVersion" --no-binary llama-cpp-python --no-deps --no-cache-dir --wheel-dir $Wheels
 if ($LASTEXITCODE -ne 0) { throw "Building llama-cpp-python failed" }
+& $Python -m pip install --force-reinstall --no-deps (Get-ChildItem $Wheels -Filter "llama_cpp_python-*.whl").FullName
+if ($LASTEXITCODE -ne 0) { throw "Installing llama-cpp-python failed" }
