@@ -42,7 +42,7 @@ You can start the download from the **Models** page, or from the taste modal the
    - **Familiar** stays close to your taste. **Adventurous** looks for genres and artists adjacent to your taste that you may still like.
    - The app generates search queries from your taste, searches YouTube Music, takes a short clip from each candidate song, and uses the audio model to decide whether you would like it.
 5. **Listen.** Recommended songs appear on the page. Play them one at a time, or use **Play All**.
-6. **Open songs in your music service.** Each song has links to open it in YouTube, Apple Music, or Spotify. The Apple Music and Spotify links open a web search for the song, so you can find and save it in those services.
+6. **Open songs in your music service.** Each song has links to open it in YouTube, Apple Music, Spotify, or Tidal. The Apple Music, Spotify, and Tidal links open a web search for the song, so you can find and save it in those services.
 7. **Come back later.** The **Songs** page lists the songs you've been recommended before. Run **Find new music** again whenever you want a fresh batch.
 
 Your taste and the song recommendations are stored locally on your computer. Short audio clips are downloaded temporarily for analysis and then deleted. Songs are streamed through YouTube, so no music is saved on your computer.
