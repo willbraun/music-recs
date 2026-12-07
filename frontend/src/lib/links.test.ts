@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
 	buildAppleMusicSearchUrl,
+	buildTidalSearchUrl,
 	handleExternalLinkClick,
 	openExternalUrl,
 } from './links.js'
@@ -55,6 +56,17 @@ describe('buildAppleMusicSearchUrl', () => {
 		)
 
 		expect(url.searchParams.get('term')).toBe('Björk Jóga')
+	})
+})
+
+describe('buildTidalSearchUrl', () => {
+	it('searches Tidal for the artist and title', () => {
+		const url = new URL(
+			buildTidalSearchUrl({ artist: 'Simon & Garfunkel', title: 'Bleecker #1' })
+		)
+
+		expect(url.origin + url.pathname).toBe('https://tidal.com/search')
+		expect(url.searchParams.get('q')).toBe('Simon & Garfunkel Bleecker #1')
 	})
 })
 

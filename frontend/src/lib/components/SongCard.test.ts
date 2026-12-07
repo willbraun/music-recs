@@ -1,5 +1,9 @@
 import type { Song } from '#lib/api.js'
-import { buildAppleMusicSearchUrl } from '#lib/links.js'
+import {
+	buildAppleMusicSearchUrl,
+	buildSpotifySearchUrl,
+	buildTidalSearchUrl,
+} from '#lib/links.js'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -50,6 +54,28 @@ describe('SongCard Apple Music link', () => {
 			name: 'Open Test Song on Apple Music',
 		})
 		expect(link).toHaveAttribute('href', buildAppleMusicSearchUrl(song))
+		expect(link).toHaveAttribute('target', '_blank')
+		expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+	})
+})
+
+describe('SongCard Spotify link', () => {
+	it('opens a Spotify search for the song in a new tab', () => {
+		render(SongCard, { song })
+
+		const link = screen.getByRole('link', { name: 'Open Test Song on Spotify' })
+		expect(link).toHaveAttribute('href', buildSpotifySearchUrl(song))
+		expect(link).toHaveAttribute('target', '_blank')
+		expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+	})
+})
+
+describe('SongCard Tidal link', () => {
+	it('opens a Tidal search for the song in a new tab', () => {
+		render(SongCard, { song })
+
+		const link = screen.getByRole('link', { name: 'Open Test Song on Tidal' })
+		expect(link).toHaveAttribute('href', buildTidalSearchUrl(song))
 		expect(link).toHaveAttribute('target', '_blank')
 		expect(link).toHaveAttribute('rel', 'noopener noreferrer')
 	})

@@ -1,5 +1,5 @@
 import type { Song } from '#lib/api.js'
-import { buildAppleMusicSearchUrl } from '#lib/links.js'
+import { buildAppleMusicSearchUrl, buildTidalSearchUrl } from '#lib/links.js'
 import { cleanup, render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -124,6 +124,11 @@ describe('player bar', () => {
 		)
 		expect(appleMusicLink).toHaveAttribute('target', '_blank')
 		expect(appleMusicLink).toHaveAttribute('rel', 'noopener noreferrer')
+
+		const tidalLink = screen.getByRole('link', { name: 'Open on Tidal' })
+		expect(tidalLink).toHaveAttribute('href', buildTidalSearchUrl(song))
+		expect(tidalLink).toHaveAttribute('target', '_blank')
+		expect(tidalLink).toHaveAttribute('rel', 'noopener noreferrer')
 	})
 
 	it('toggles playback and expansion from the controls', async () => {
