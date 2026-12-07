@@ -4,6 +4,7 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 // Search links are built from artist and title only; nothing is looked up or stored.
 const APPLE_MUSIC_SEARCH_URL = 'https://music.apple.com/us/search'
 const SPOTIFY_SEARCH_URL = 'https://open.spotify.com/search'
+const TIDAL_SEARCH_URL = 'https://tidal.com/search'
 
 export function buildAppleMusicSearchUrl(
 	song: Pick<Song, 'artist' | 'title'>
@@ -17,6 +18,13 @@ export function buildSpotifySearchUrl(
 ): string {
 	const term = `${song.artist} ${song.title}`.trim()
 	return `${SPOTIFY_SEARCH_URL}/${encodeURIComponent(term)}`
+}
+
+export function buildTidalSearchUrl(
+	song: Pick<Song, 'artist' | 'title'>
+): string {
+	const term = `${song.artist} ${song.title}`.trim()
+	return `${TIDAL_SEARCH_URL}?q=${encodeURIComponent(term)}`
 }
 
 function isTauri(): boolean {

@@ -1,5 +1,9 @@
 import type { Song } from '#lib/api.js'
-import { buildAppleMusicSearchUrl } from '#lib/links.js'
+import {
+	buildAppleMusicSearchUrl,
+	buildSpotifySearchUrl,
+	buildTidalSearchUrl,
+} from '#lib/links.js'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -114,7 +118,7 @@ describe('SongRow', () => {
 	})
 
 	describe('external links', () => {
-		it('offers YouTube and Apple Music in new tabs', async () => {
+		it('offers YouTube, Apple Music, Spotify, and Tidal in new tabs', async () => {
 			render(SongRow, { song, onplay: vi.fn() })
 
 			await userEvent.click(
@@ -128,9 +132,13 @@ describe('SongRow', () => {
 			const appleMusic = screen
 				.getByText('Apple Music')
 				.closest('[role="menuitem"]')
+			const spotify = screen.getByText('Spotify').closest('[role="menuitem"]')
+			const tidal = screen.getByText('Tidal').closest('[role="menuitem"]')
 			expect(youtube).toHaveAttribute('href', song.url)
+			expect(tidal).toHaveAttribute('href', buildTidalSearchUrl(song))
 			expect(appleMusic).toHaveAttribute('href', buildAppleMusicSearchUrl(song))
-			for (const link of [youtube, appleMusic]) {
+			expect(spotify).toHaveAttribute('href', buildSpotifySearchUrl(song))
+			for (const link of [youtube, appleMusic, spotify, tidal]) {
 				expect(link).toHaveAttribute('target', '_blank')
 				expect(link).toHaveAttribute('rel', 'noopener noreferrer')
 			}

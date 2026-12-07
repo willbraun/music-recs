@@ -1,12 +1,14 @@
 <script lang="ts">
 	import AppleIcon from '#lib/components/icons/logos/Apple.svelte'
 	import SpotifyIcon from '#lib/components/icons/logos/Spotify.svelte'
+	import TidalIcon from '#lib/components/icons/logos/Tidal.svelte'
 	import YouTubeIcon from '#lib/components/icons/logos/YouTube.svelte'
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.js'
 	import { Slider } from '#lib/components/ui/slider/index.js'
 	import {
 		buildAppleMusicSearchUrl,
 		buildSpotifySearchUrl,
+		buildTidalSearchUrl,
 	} from '#lib/links.js'
 	import {
 		attachPlayerHost,
@@ -261,6 +263,7 @@
 				target="_blank"
 				rel="noopener noreferrer"
 				aria-label="Open on YouTube"
+				title="Open on YouTube"
 			>
 				<YouTubeIcon class="size-5 fill-current" />
 			</a>
@@ -283,6 +286,16 @@
 				title="Open on Spotify"
 			>
 				<SpotifyIcon class="size-5 fill-current" />
+			</a>
+			<a
+				class={buttonVariants({ variant: 'ghost', size: 'icon' })}
+				href={buildTidalSearchUrl(player.current)}
+				target="_blank"
+				rel="noopener noreferrer"
+				aria-label="Open on Tidal"
+				title="Open on Tidal"
+			>
+				<TidalIcon class="size-5 fill-current" />
 			</a>
 		{/if}
 

@@ -2,12 +2,14 @@
 	import type { Song } from '#lib/api.js'
 	import AppleIcon from '#lib/components/icons/logos/Apple.svelte'
 	import SpotifyIcon from '#lib/components/icons/logos/Spotify.svelte'
+	import TidalIcon from '#lib/components/icons/logos/Tidal.svelte'
 	import YouTubeIcon from '#lib/components/icons/logos/YouTube.svelte'
 	import { Badge } from '#lib/components/ui/badge/index.js'
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js'
 	import {
 		buildAppleMusicSearchUrl,
 		buildSpotifySearchUrl,
+		buildTidalSearchUrl,
 	} from '#lib/links.js'
 	import { player, playSong, togglePlayback } from '#lib/player.svelte.js'
 	import MusicIcon from '@lucide/svelte/icons/music'
@@ -121,6 +123,16 @@
 				title="Open on Spotify"
 			>
 				<SpotifyIcon class="size-5" />
+			</a>
+			<a
+				class="flex size-8 items-center justify-center rounded-md bg-black/60 text-white outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				href={buildTidalSearchUrl(song)}
+				target="_blank"
+				rel="noopener noreferrer"
+				aria-label="Open {song.title} on Tidal"
+				title="Open on Tidal"
+			>
+				<TidalIcon class="size-5" />
 			</a>
 		</div>
 		<Badge class="absolute bottom-2 left-2" variant="secondary"

@@ -2,12 +2,14 @@
 	import type { Song } from '#lib/api.js'
 	import AppleIcon from '#lib/components/icons/logos/Apple.svelte'
 	import SpotifyIcon from '#lib/components/icons/logos/Spotify.svelte'
+	import TidalIcon from '#lib/components/icons/logos/Tidal.svelte'
 	import YouTubeIcon from '#lib/components/icons/logos/YouTube.svelte'
 	import { buttonVariants } from '#lib/components/ui/button/index.js'
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js'
 	import {
 		buildAppleMusicSearchUrl,
 		buildSpotifySearchUrl,
+		buildTidalSearchUrl,
 	} from '#lib/links.js'
 	import { player } from '#lib/player.svelte.js'
 	import Ellipsis from '@lucide/svelte/icons/ellipsis'
@@ -138,6 +140,19 @@
 						>
 							<SpotifyIcon class="size-5" />
 							Spotify
+						</a>
+					{/snippet}
+				</DropdownMenu.Item>
+				<DropdownMenu.Item>
+					{#snippet child({ props })}
+						<a
+							{...props}
+							href={buildTidalSearchUrl(song)}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<TidalIcon class="size-5" />
+							Tidal
 						</a>
 					{/snippet}
 				</DropdownMenu.Item>
