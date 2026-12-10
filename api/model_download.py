@@ -1,4 +1,6 @@
 import multiprocessing
+import os
+import sys
 import threading
 import time
 from collections import deque
@@ -221,6 +223,10 @@ def is_download_active(model_id: str) -> bool:
 
 
 def _download_in_child(model_id: str, counter: _ByteCounter, error_conn: Connection) -> None:
+    if sys.platform == "win32":
+        # The packaged API runs without a console on Windows, so a spawned child inherits invalid std handles ([WinError 6]) and the bars write to stderr.
+        # Redirect stdout and stderr to avoid issues with invalid handles.
+        sys.stdout = sys.stderr = open(os.devnull, "w")
     from huggingface_hub import snapshot_download
 
     try:
