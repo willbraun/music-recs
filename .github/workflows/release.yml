@@ -68,7 +68,7 @@ jobs:
 
   build-macos:
     needs: validate
-    # Use pinned versions to ensure consistent release build environments.
+    # Use pinned version to ensure consistent release build environments.
     runs-on: macos-26
     timeout-minutes: 120
     environment: production-release

@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   frontend:
-    runs-on: macos-latest
+    # Frontend tests run on Ubuntu since it is faster, cheaper, and the frontend build and tests do not require OS-specific features.
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: frontend
