@@ -389,8 +389,12 @@ def _redirect_output_to_log() -> None:
     os.dup2(fd, sys.stdout.fileno())
     os.dup2(fd, sys.stderr.fileno())
     os.close(fd)
-    sys.stdout.reconfigure(line_buffering=True)
-    sys.stderr.reconfigure(line_buffering=True)
+    if sys.platform == "win32":
+        # On Windows the original streams write to the console handle (WinError 6 once fd 1/2 point at a file), so they are replaced.
+        sys.stdout = sys.stderr = open(1, "w", buffering=1, encoding="utf-8", errors="replace", closefd=False)
+    else:
+        sys.stdout.reconfigure(line_buffering=True)
+        sys.stderr.reconfigure(line_buffering=True)
 
 
 class SpaStaticFiles(StaticFiles):
