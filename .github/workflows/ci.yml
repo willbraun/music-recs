@@ -2,8 +2,7 @@ name: CI
 
 on:
   push:
-    # windows: the Windows support branch, so it is built on every push before it merges (remove it then).
-    branches: [main, windows]
+    branches: [main]
   pull_request:
 
 permissions:
