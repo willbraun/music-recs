@@ -10,17 +10,31 @@ Music Recs is a desktop app that recommends songs based on your musical taste. I
 
 ## Requirements
 
-- **Operating system:** macOS 14 or later
-- **Processor:** Apple Silicon (M1 or newer). Intel Macs and Windows PCs are not supported (yet).
-- **Memory:** 16 GB or more of unified memory. Peak usage is around 9 GB while a song clip is analyzed.
-- **Disk space:** at least 12 GB free for the two models, which are stored in the Hugging Face cache.
-- **Internet:** needed to download the models, search and fetch audio from YouTube Music, and look up artwork from MusicBrainz and the Cover Art Archive.
+| | macOS | Windows |
+| --- | --- | --- |
+| **Operating system** | macOS 14 or later | Windows 10 or 11 (64-bit) |
+| **Processor / graphics** | Apple Silicon (M1 or newer). Intel Macs are not supported. | A Vulkan-capable GPU from NVIDIA, AMD or Intel. Without one, analysis is far too slow to use. |
+| **Memory** | 16 GB or more of unified memory. Peak usage is around 9 GB while a song clip is analyzed. | 16 GB or more of RAM. Peak usage is around 11 GB while a song clip is analyzed. Layers that fit in graphics memory run on the GPU and the rest on the processor. |
+| **Disk space** | At least 12 GB free for the two models | At least 16 GB free for the two models |
+
+- **Models:** stored in the Hugging Face cache.
+- **Internet:** needed to download the models, search and fetch audio from YouTube Music, look up artwork from MusicBrainz and the Cover Art Archive, and check GitHub for new releases.
 
 ## Installation
 
-1. Download the latest version from the [Releases page](https://github.com/willbraun/music-recs/releases/latest). It will be under Assets in the format **Music-Recs-X.Y.Z-macos-aarch64.dmg**.
+Download the latest version from the [Releases page](https://github.com/willbraun/music-recs/releases/latest), under Assets.
+
+**macOS**
+
+1. Download **Music-Recs-X.Y.Z-macos-aarch64.dmg**.
 2. Open the `.dmg` file and drag **Music Recs** into your Applications folder.
 3. Open Music Recs. The first launch can take a while, because the app sets up its database and loads its audio libraries.
+
+**Windows**
+
+1. Download the Windows installer (`.exe`) and run it.
+2. The installer is not code-signed yet, so Windows SmartScreen may warn you. Choose **More info**, then **Run anyway**.
+3. Open Music Recs. The first launch can take a while.
 
 ## Models
 
@@ -28,8 +42,8 @@ Music Recs uses two models, which are downloaded from Hugging Face and run on yo
 
 You can start the download from the **Models** page, or from the taste modal the first time you open the app. You can keep entering your taste while they download. Once downloaded, the models stay on disk until you remove them from the Models page.
 
-- [Qwen3 8B (MLX 4-bit)](https://huggingface.co/Qwen/Qwen3-8B-MLX-4bit) translates your musical taste into search queries.
-- [MOSS Music 8B Instruct (MLX 5-bit)](https://huggingface.co/FractalSurfer/MOSS-Music-8B-Instruct-mlx-5bit) listens to each song clip and decides whether you would like it.
+- Qwen3 8B translates your musical taste into search queries: [MLX 4-bit](https://huggingface.co/Qwen/Qwen3-8B-MLX-4bit) on macOS, [GGUF Q4_K_M](https://huggingface.co/Qwen/Qwen3-8B-GGUF) on Windows.
+- MOSS Music 8B Instruct listens to each song clip and decides whether you would like it: [MLX 5-bit](https://huggingface.co/FractalSurfer/MOSS-Music-8B-Instruct-mlx-5bit) on macOS, [GGUF q8_0](https://huggingface.co/scragnog/MOSS-Music-8B-Instruct-GGUF) on Windows.
 
 ![Models page](docs/images/models.png)
 
@@ -49,7 +63,7 @@ Your taste and the song recommendations are stored locally on your computer. Sho
 
 ## Building from source
 
-See [BUILDING.md](BUILDING.md) for setup, building the desktop app, signing, and releasing.
+See [BUILDING.md](BUILDING.md) for setup, building the desktop app (macOS and Windows), signing, and releasing.
 
 ## Contributing
 
