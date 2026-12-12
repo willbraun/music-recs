@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Iterator
 from urllib.parse import quote_plus
 
+import truststore
 import yt_dlp
 from paths import get_ffmpeg_path
 from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
@@ -28,6 +29,9 @@ DOWNLOAD_TIMEOUT = 120
 MAX_CONSECUTIVE_FAILURES = 3
 
 logger = logging.getLogger(__name__)
+
+# Verify TLS against the OS certificate store; Windows machines often lack the roots Python's bundle expects.
+truststore.inject_into_ssl()
 
 
 class FetchError(Exception):
