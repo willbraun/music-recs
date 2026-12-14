@@ -171,3 +171,14 @@ def test_get_recommended_artist_counts_groups_lead_artists_and_ignores_rejected_
 
     assert db.get_recommended_artist_counts(PROFILE_ID, 100) == {"flume": 2, "Muse": 1}
     assert db.get_recommended_artist_counts(PROFILE_ID, 2) == {"Muse": 1, "flume": 1}
+
+
+def test_youtube_notice_is_accepted_once_and_stays_accepted(tmp_path: Path) -> None:
+    db = AppDb(tmp_path / "app.db")
+    assert not db.has_accepted_youtube_notice()
+
+    db.accept_youtube_notice()
+    db.accept_youtube_notice()
+
+    assert db.has_accepted_youtube_notice()
+    assert AppDb(tmp_path / "app.db").has_accepted_youtube_notice()

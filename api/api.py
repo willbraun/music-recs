@@ -31,8 +31,9 @@ from taste_profile import Taste, TasteProfile, normalize_taste
 # Packaged (see paths.get_frontend_dir): it also serves the built frontend, so the app has one http://localhost origin.
 # No authentication, bound to 127.0.0.1 only; LocalOnlyMiddleware rejects non-loopback Hosts and cross-origin requests.
 # Songs, taste, profile settings (Discover choices and theme) and runs act for the profile in the X-Profile-Id header; only models are shared by all profiles.
-# Errors are {"detail": ...}: a string for 400, 404, 409 and the taste 422, FastAPI's list of objects for other 422s.
+# Errors are {"detail": ...}: a string for 400, 403, 404, 409 and the taste 422, FastAPI's list of objects for other 422s.
 KEEPALIVE_SECONDS = 15
+YOUTUBE_NOTICE_MESSAGE = "Acknowledge the YouTube notice first"
 DEFAULT_PAGE_SIZE = 50
 MAX_LOG_BYTES = 5_000_000
 
@@ -239,10 +240,24 @@ def delete_profile(profile_id: int, request: Request) -> None:
         raise HTTPException(status_code=404, detail="Unknown profile")
 
 
+@app.get("/api/youtube-notice")
+def get_youtube_notice(request: Request) -> dict:
+    return {"accepted": request.app.state.appdb.has_accepted_youtube_notice()}
+
+
+@app.post("/api/youtube-notice")
+def accept_youtube_notice(request: Request) -> dict:
+    request.app.state.appdb.accept_youtube_notice()
+    return {"accepted": True}
+
+
 @app.post("/api/runs", status_code=202)
 def start_run(body: RunRequest, request: Request, profile_id: ProfileId) -> dict:
     if request.app.state.appdb.get_current_taste(profile_id) is None:
         raise HTTPException(status_code=409, detail=NO_TASTE_MESSAGE)
+    # Runs download audio from YouTube, so they wait for the user's acknowledgement of that.
+    if not request.app.state.appdb.has_accepted_youtube_notice():
+        raise HTTPException(status_code=403, detail=YOUTUBE_NOTICE_MESSAGE)
     job = Job(body, profile_id)
     run_id = uuid.uuid4().hex
     request.app.state.jobs[run_id] = job

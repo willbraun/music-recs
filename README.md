@@ -77,6 +77,6 @@ The app searches YouTube Music and looks up artwork from MusicBrainz and the Cov
 
 ## Third-party services and responsibility
 
-Music Recs is not affiliated with or endorsed by YouTube, Google, MusicBrainz, Hugging Face or any other service it uses. It temporarily downloads short audio clips from YouTube for on-device analysis, which those services' terms may restrict. You are responsible for how you use the app and for following the terms and laws that apply to you. The software is provided "as is", without warranty. See the in-app Privacy page for what is sent to each service.
+Music Recs is not affiliated with or endorsed by YouTube, Google, MusicBrainz, Hugging Face or any other service it uses. It temporarily downloads short audio clips from YouTube for on-device analysis. YouTube's Terms of Service do not allow downloading content this way, so using this feature may violate them. The app asks you to acknowledge this before your first run, and you use it at your own risk. You are responsible for how you use the app and for following the terms and laws that apply to you. The software is provided "as is", without warranty. See the in-app Privacy page for what is sent to each service.
 
 Music Recs is built on open-source software, including [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [FastAPI](https://fastapi.tiangolo.com), [SvelteKit](https://svelte.dev) and [Tauri](https://tauri.app).

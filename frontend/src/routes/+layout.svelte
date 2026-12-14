@@ -1,6 +1,7 @@
 <script lang="ts">
 	import DiscardTasteDialog from '#lib/components/DiscardTasteDialog.svelte'
 	import Header from '#lib/components/Header.svelte'
+	import YoutubeNoticeDialog from '#lib/components/YoutubeNoticeDialog.svelte'
 	import VideoWindow from '#lib/components/VideoWindow.svelte'
 	import SwitchProfileDialog from '#lib/components/SwitchProfileDialog.svelte'
 	import { Button } from '#lib/components/ui/button/index.js'
@@ -11,6 +12,7 @@
 	import { closeRunStream, resumeRun } from '#lib/run.svelte.js'
 	import { loadTaste } from '#lib/taste.svelte.js'
 	import { startAutoUpdateCheck } from '#lib/update.svelte.js'
+	import { loadYoutubeNotice } from '#lib/youtubeNotice.svelte.js'
 	import { goto } from '$app/navigation'
 	import { page } from '$app/state'
 	import { ModeWatcher } from 'mode-watcher'
@@ -29,6 +31,7 @@
 	)
 
 	onMount(() => {
+		void loadYoutubeNotice()
 		void loadProfiles().then(() => {
 			if (profiles.activeId === null) return
 			void loadTaste()
@@ -54,6 +57,7 @@
 <Toaster />
 <DiscardTasteDialog />
 <SwitchProfileDialog />
+<YoutubeNoticeDialog />
 
 {#if hasProfile && !isProfilePage}
 	<Header />

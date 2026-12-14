@@ -7,7 +7,7 @@
 		{
 			name: 'YouTube Music and YouTube',
 			detail:
-				'Search queries and video IDs, to find songs and download a short clip of each for analysis.',
+				"Search queries and video IDs, to find songs and download a short clip of each for analysis. YouTube's terms do not allow this kind of download.",
 		},
 		{
 			name: 'YouTube embedded player',

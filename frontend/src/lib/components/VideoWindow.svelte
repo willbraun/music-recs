@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.js'
+	import { Slider } from '#lib/components/ui/slider/index.js'
 	import SongLinksMenu from '#lib/components/SongLinksMenu.svelte'
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle'
 	import PauseIcon from '@lucide/svelte/icons/pause'
@@ -15,6 +16,7 @@
 		togglePlayback,
 		stopPlayer,
 		toggleVideoSize,
+		seekTo,
 	} from '#lib/player.svelte.js'
 	import GripIcon from '@lucide/svelte/icons/grip'
 	import Maximize2Icon from '@lucide/svelte/icons/maximize-2'
@@ -55,6 +57,25 @@
 			? 'max(200px, min(360px, calc((100vw - 1rem) * 9 / 16)))'
 			: 'max(200px, min(225px, calc((100vw - 1rem) * 9 / 16)))'
 	)
+
+	let sliderValue = $state(0)
+	let isScrubbing = $state(false)
+
+	// Follow playback except while the user is dragging the slider.
+	$effect(() => {
+		const position = player.position
+		if (!isScrubbing) sliderValue = position
+	})
+
+	function commitSeek(seconds: number) {
+		seekTo(seconds)
+		isScrubbing = false
+	}
+
+	function formatTime(totalSeconds: number): string {
+		const seconds = Math.floor(totalSeconds)
+		return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+	}
 
 	function readStoredOffset(): { x: number; y: number } {
 		try {
@@ -238,9 +259,22 @@
 		>
 			<SkipForwardIcon />
 		</Button>
+		<Slider
+			type="single"
+			class="mx-2 h-8 min-w-0 flex-1 cursor-pointer"
+			min={0}
+			max={Math.max(player.duration, 1)}
+			step={1}
+			bind:value={sliderValue}
+			onpointerdown={() => (isScrubbing = true)}
+			onValueCommit={commitSeek}
+			disabled={!player.current || player.duration <= 0}
+			aria-label="Seek"
+			valueText={formatTime(player.position)}
+		/>
 		{#if player.current}
 			{@const song = player.current}
-			<div class="ml-auto">
+			<div>
 				<SongLinksMenu
 					{song}
 					label="Open in a music service"

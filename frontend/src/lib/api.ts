@@ -125,6 +125,19 @@ export async function startRun(
 	return response.json()
 }
 
+export async function getYoutubeNotice(): Promise<{ accepted: boolean }> {
+	const response = await fetch('/api/youtube-notice')
+	if (!response.ok)
+		throw new ApiError(await readErrorMessage(response), response.status)
+	return response.json()
+}
+
+export async function acceptYoutubeNotice(): Promise<void> {
+	const response = await fetch('/api/youtube-notice', { method: 'POST' })
+	if (!response.ok)
+		throw new ApiError(await readErrorMessage(response), response.status)
+}
+
 export interface SongPage {
 	items: Song[]
 	total: number

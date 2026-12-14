@@ -243,6 +243,7 @@ def test_delete_profile_is_blocked_while_its_run_is_unfinished(client: TestClien
 
 def test_start_run_queues_a_job_and_returns_its_id(client: TestClient) -> None:
     api.app.state.appdb.save_taste(PROFILE_ID, TasteProfile(liked_genres=["Rock"]))
+    api.app.state.appdb.accept_youtube_notice()
     response = client.post("/api/runs", json={"count": 2, "exploration": 50})
 
     assert response.status_code == 202
@@ -257,6 +258,23 @@ def test_start_run_requires_a_saved_taste(client: TestClient) -> None:
 
     assert (response.status_code, response.json()) == (409, {"detail": "Set your taste first"})
     assert api.app.state.queue.empty()
+
+
+def test_start_run_requires_the_youtube_notice_to_be_accepted(client: TestClient) -> None:
+    client.put("/api/taste", json={"profile": {"liked_genres": ["Rock"]}})
+
+    response = client.post("/api/runs", json={"count": 4, "exploration": 50})
+
+    assert (response.status_code, response.json()) == (403, {"detail": "Acknowledge the YouTube notice first"})
+    assert api.app.state.queue.empty()
+
+
+def test_youtube_notice_is_unaccepted_until_accepted(client: TestClient) -> None:
+    assert client.get("/api/youtube-notice").json() == {"accepted": False}
+
+    assert client.post("/api/youtube-notice").json() == {"accepted": True}
+    assert client.post("/api/youtube-notice").json() == {"accepted": True}
+    assert client.get("/api/youtube-notice").json() == {"accepted": True}
 
 
 def test_start_run_rejects_invalid_body(client: TestClient) -> None:
@@ -413,6 +431,7 @@ def test_put_taste_rejects_invalid_input_and_saves_nothing(client: TestClient) -
 
 def test_start_run_is_accepted_after_saving_a_taste(client: TestClient) -> None:
     client.put("/api/taste", json={"profile": {"liked_genres": ["Rock"]}})
+    client.post("/api/youtube-notice")
 
     assert client.post("/api/runs", json={"count": 4, "exploration": 50}).status_code == 202
 

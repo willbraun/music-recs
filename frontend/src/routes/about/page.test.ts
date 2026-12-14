@@ -92,7 +92,10 @@ describe('about page', () => {
 		const section = screen.getByRole('region', { name: 'Third-party services' })
 
 		expect(
-			within(section).getByText(/not affiliated with or endorsed by/)
+			within(section).getByText(/not affiliated with or endorsed by any/)
+		).toBeInTheDocument()
+		expect(
+			within(section).getByText(/do not allow downloading content this way/)
 		).toBeInTheDocument()
 		expect(
 			within(section).getByText(/You are responsible for how you use this app/)

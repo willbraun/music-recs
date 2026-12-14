@@ -14,7 +14,7 @@ def get_artist_key(artist: str) -> str:
 
 
 class AppDb:
-    """Profiles, and each profile's songs, taste and settings (Discover choices and theme). Schema changes go in api/migrations."""
+    """Profiles, and each profile's songs, taste and settings (Discover choices and theme), plus the app-wide YouTube notice acknowledgement. Schema changes go in api/migrations."""
 
     def __init__(self, path: Path | None = None):
         path = path or get_data_dir() / DB_FILE_NAME
@@ -103,6 +103,14 @@ class AppDb:
                     (profile_id, *changes.values()),
                 )
         return self.get_settings(profile_id)
+
+    def has_accepted_youtube_notice(self) -> bool:
+        with connect(self._path) as conn:
+            return conn.execute("SELECT 1 FROM youtube_notice WHERE id = 1").fetchone() is not None
+
+    def accept_youtube_notice(self) -> None:
+        with connect(self._path) as conn:
+            conn.execute("INSERT OR IGNORE INTO youtube_notice (id) VALUES (1)")
 
     def get_seen_ids(self, profile_id: int) -> set[str]:
         # Every analyzed song is stored, recommended or not, so searches skip by video_id alone.

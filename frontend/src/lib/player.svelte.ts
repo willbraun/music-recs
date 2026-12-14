@@ -291,6 +291,8 @@ function handleStateChange(event: { data: number }) {
 			break
 		case YT_STATE.BUFFERING:
 			player.status = 'loading'
+			// A seek made in the YouTube UI while paused arrives as buffering; polling is stopped then.
+			syncProgress()
 			break
 		case YT_STATE.ENDED:
 			stopPolling()
