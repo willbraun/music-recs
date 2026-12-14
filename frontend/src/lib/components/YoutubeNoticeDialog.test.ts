@@ -42,7 +42,7 @@ describe('YoutubeNoticeDialog', () => {
 		render(YoutubeNoticeDialog)
 
 		expect(
-			await screen.findByText(/do not allow downloading content this way/)
+			await screen.findByText(/may not be permitted under YouTube/)
 		).toBeInTheDocument()
 		await userEvent.click(screen.getByRole('button', { name: 'I understand' }))
 

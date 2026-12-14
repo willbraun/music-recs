@@ -1,7 +1,7 @@
 import { acceptYoutubeNotice, getYoutubeNotice } from '#lib/api.js'
 
 export const YOUTUBE_NOTICE_TEXT =
-	"Music Recs downloads short audio clips from YouTube for analysis. YouTube's Terms of Service do not allow downloading content this way, so using this feature may violate them. Use it at your own risk and only if you accept that. The app is not affiliated with or endorsed by YouTube."
+	"Music Recs downloads short audio clips from YouTube for analysis. This use may not be permitted under YouTube's Terms of Service. By using this feature, you acknowledge this potential restriction and accept responsibility for your use of it. Music Recs is not affiliated with or endorsed by YouTube."
 
 export type YoutubeNoticeStatus = 'loading' | 'ready' | 'error'
 

@@ -5,9 +5,9 @@
 	// Every request the app makes leaves this computer, so each is listed with what it sends.
 	const SERVICES = [
 		{
-			name: 'YouTube Music and YouTube',
-			detail:
-				"Search queries and video IDs, to find songs and download a short clip of each for analysis. YouTube's terms do not allow this kind of download.",
+		name: 'YouTube Music and YouTube',
+		detail:
+			"Search queries and video IDs are used to find songs and download short clips for analysis. This type of downloading may be restricted by YouTube's Terms of Service.",
 		},
 		{
 			name: 'YouTube embedded player',
