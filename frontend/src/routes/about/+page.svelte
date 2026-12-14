@@ -30,7 +30,7 @@
 	const STEPS = [
 		'Your taste profile describes the genres and artists you like and dislike.',
 		'A language model turns that taste into search queries, unless you search for something yourself.',
-		'The queries are searched on YouTube Music, and a short clip is taken from the middle of each studio song.',
+		'The queries are searched on YouTube Music, and a short clip is temporarily downloaded from the middle of each studio song. The clip is deleted right after analysis.',
 		'An audio model listens to each clip and decides whether you would like it, with a confidence score.',
 		'Songs you would like are recommended, and album artwork is looked up for each one.',
 	]
@@ -58,6 +58,8 @@
 			>
 				MIT License</a
 			>
+			·
+			<a class={LINK_CLASS} href="/privacy">Privacy</a>
 			·
 			<a
 				class={LINK_CLASS}
@@ -105,7 +107,7 @@
 	</div>
 
 	<section class="flex flex-col gap-3" aria-labelledby="how-heading">
-		<h2 id="how-heading" class="text-xl font-semibold">How It Works</h2>
+		<h2 id="how-heading" class="text-xl font-semibold">How it works</h2>
 		<ol class="flex list-decimal flex-col gap-1.5 pl-5 text-muted-foreground">
 			{#each STEPS as step (step)}
 				<li>{step}</li>
@@ -115,7 +117,7 @@
 
 	<section class="flex flex-col gap-3" aria-labelledby="requirements-heading">
 		<h2 id="requirements-heading" class="text-xl font-semibold">
-			System Requirements
+			System requirements
 		</h2>
 		{#if system}
 			<dl class="flex flex-col divide-y rounded-lg border text-sm">
@@ -136,7 +138,7 @@
 	</section>
 
 	<section class="flex flex-col gap-3" aria-labelledby="licenses-heading">
-		<h2 id="licenses-heading" class="text-xl font-semibold">Model Licenses</h2>
+		<h2 id="licenses-heading" class="text-xl font-semibold">Model licenses</h2>
 		<p class="text-muted-foreground">
 			This application supports {modelCache.items
 				.map((model) => model.name)
@@ -165,5 +167,45 @@
 				</li>
 			{/each}
 		</ul>
+	</section>
+
+	<section class="flex flex-col gap-3" aria-labelledby="third-party-heading">
+		<h2 id="third-party-heading" class="text-xl font-semibold">
+			Third-party services
+		</h2>
+		<p class="text-muted-foreground">
+			Music Recs uses YouTube and YouTube Music (searching, temporary audio
+			clips, and playback in the embedded player), MusicBrainz and the Cover Art
+			Archive (album details and artwork), Hugging Face (model downloads), and
+			GitHub (update checks). It is not affiliated with or endorsed by any of
+			them, and all trademarks belong to their owners.
+		</p>
+		<p class="text-muted-foreground">
+			Those services have their own terms, and some may restrict retrieving
+			audio this way. You are responsible for how you use this app and for
+			following the terms and laws that apply to you. The software is provided
+			"as is", without warranty.
+		</p>
+		<p class="text-muted-foreground">
+			Artist and album data come from
+			<a
+				class={LINK_CLASS}
+				href="https://musicbrainz.org"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				MusicBrainz</a
+			>
+			and
+			<a
+				class={LINK_CLASS}
+				href="https://coverartarchive.org"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				Cover Art Archive</a
+			>. See the <a class={LINK_CLASS} href="/privacy">privacy page</a> for what is
+			sent to each service.
+		</p>
 	</section>
 </main>

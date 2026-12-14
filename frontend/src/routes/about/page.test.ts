@@ -62,7 +62,7 @@ describe('about page', () => {
 			screen.getByText(/recommends songs based on your musical taste/)
 		).toBeInTheDocument()
 		const steps = within(
-			screen.getByRole('region', { name: 'How It Works' })
+			screen.getByRole('region', { name: 'How it works' })
 		).getAllByRole('listitem')
 		expect(steps.length).toBeGreaterThan(0)
 	})
@@ -78,6 +78,30 @@ describe('about page', () => {
 		)
 	})
 
+	it('links to the privacy page', () => {
+		render(Page)
+
+		expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute(
+			'href',
+			'/privacy'
+		)
+	})
+
+	it('lists third-party services and puts responsibility on the user', () => {
+		render(Page)
+		const section = screen.getByRole('region', { name: 'Third-party services' })
+
+		expect(
+			within(section).getByText(/not affiliated with or endorsed by/)
+		).toBeInTheDocument()
+		expect(
+			within(section).getByText(/You are responsible for how you use this app/)
+		).toBeInTheDocument()
+		expect(
+			within(section).getByRole('link', { name: 'MusicBrainz' })
+		).toHaveAttribute('href', 'https://musicbrainz.org')
+	})
+
 	it('links to the author GitHub profile', () => {
 		render(Page)
 
@@ -91,7 +115,7 @@ describe('about page', () => {
 
 	it('lists the system requirements the API reports', async () => {
 		render(Page)
-		const section = screen.getByRole('region', { name: 'System Requirements' })
+		const section = screen.getByRole('region', { name: 'System requirements' })
 
 		expect(within(section).getByText('Loading requirements...')).toBeVisible()
 		expect(await within(section).findByText('Disk space')).toBeInTheDocument()
@@ -122,7 +146,7 @@ describe('about page', () => {
 
 	it('lists the model licenses with repository and license links', async () => {
 		render(Page)
-		const section = screen.getByRole('region', { name: 'Model Licenses' })
+		const section = screen.getByRole('region', { name: 'Model licenses' })
 		await waitFor(() => expect(getSystemMock).toHaveBeenCalled())
 
 		expect(
