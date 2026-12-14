@@ -229,4 +229,28 @@ describe('player', () => {
 
 		expect(FakePlayer.last.playVideo).not.toHaveBeenCalled()
 	})
+
+	it('pauses a song that is still loading when the window hides, and resumes it', async () => {
+		const { playSong } = await loadPlayer()
+		playSong(songs[0], songs)
+		await flush()
+
+		setVisibility('hidden')
+		expect(FakePlayer.last.pauseVideo).toHaveBeenCalled()
+
+		setVisibility('visible')
+		expect(FakePlayer.last.playVideo).toHaveBeenCalled()
+	})
+
+	it('pauses a video that starts playing while the window is hidden', async () => {
+		const { playSong } = await loadPlayer()
+		playSong(songs[0], songs)
+		await flush()
+		setVisibility('hidden')
+		FakePlayer.last.pauseVideo.mockClear()
+
+		FakePlayer.last.handlers.onStateChange({ data: 1 })
+
+		expect(FakePlayer.last.pauseVideo).toHaveBeenCalled()
+	})
 })

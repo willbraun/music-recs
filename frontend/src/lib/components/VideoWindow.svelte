@@ -48,10 +48,12 @@
 	let windowWidth = $derived(
 		isLarge
 			? 'min(640px, calc(100vw - 1rem))'
-			: 'min(356px, calc(100vw - 1rem))'
+			: 'min(400px, calc(100vw - 1rem))'
 	)
 	let videoHeight = $derived(
-		isLarge ? 'max(200px, min(360px, calc((100vw - 1rem) * 9 / 16)))' : '200px'
+		isLarge
+			? 'max(200px, min(360px, calc((100vw - 1rem) * 9 / 16)))'
+			: 'max(200px, min(225px, calc((100vw - 1rem) * 9 / 16)))'
 	)
 
 	function readStoredOffset(): { x: number; y: number } {

@@ -98,16 +98,22 @@ let isMediaSessionRegistered = false
 // Set when the window hides while playing, so playback resumes only if it was this code that paused it.
 let isPausedByHidden = false
 
+function pauseForHidden() {
+	isPausedByHidden = true
+	instance?.pauseVideo()
+}
+
 // YouTube requires playback to stop while the player is not visible, e.g. a minimized window.
 function handleVisibilityChange() {
 	if (document.visibilityState === 'hidden') {
-		if (player.status === 'playing') {
-			isPausedByHidden = true
-			instance?.pauseVideo()
+		if (player.status === 'playing' || player.status === 'loading') {
+			pauseForHidden()
 		}
 	} else if (isPausedByHidden) {
 		isPausedByHidden = false
-		if (player.status === 'paused') instance?.playVideo()
+		if (player.status === 'paused' || player.status === 'loading') {
+			instance?.playVideo()
+		}
 	}
 }
 
@@ -273,6 +279,8 @@ function handleStateChange(event: { data: number }) {
 	switch (event.data) {
 		case YT_STATE.PLAYING:
 			player.status = 'playing'
+			// A video that finished loading while the window was hidden must not play in the background.
+			if (document.visibilityState === 'hidden') pauseForHidden()
 			syncProgress()
 			startPolling()
 			break
