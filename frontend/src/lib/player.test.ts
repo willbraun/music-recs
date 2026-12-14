@@ -56,6 +56,14 @@ async function flush() {
 	await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
+function setVisibility(state: 'hidden' | 'visible') {
+	Object.defineProperty(document, 'visibilityState', {
+		value: state,
+		configurable: true,
+	})
+	document.dispatchEvent(new Event('visibilitychange'))
+}
+
 beforeEach(() => {
 	localStorage.clear()
 	toastErrorMock.mockReset()
@@ -112,23 +120,6 @@ describe('player', () => {
 		FakePlayer.last.handlers.onStateChange({ data: 0 })
 		expect(player.current?.video_id).toBe('c')
 		expect(player.status).toBe('paused')
-	})
-
-	it('silences the player between songs until the next video plays', async () => {
-		const { playSong } = await loadPlayer()
-		playSong(songs[0], songs)
-		await flush()
-		const fake = FakePlayer.last
-		fake.handlers.onStateChange({ data: 1 })
-		fake.setVolume.mockClear()
-
-		fake.handlers.onStateChange({ data: 0 })
-		await flush()
-		expect(fake.setVolume).toHaveBeenLastCalledWith(0)
-		expect(fake.loadVideoById).toHaveBeenLastCalledWith('b')
-
-		fake.handlers.onStateChange({ data: 1 })
-		expect(fake.setVolume).toHaveBeenLastCalledWith(80)
 	})
 
 	it('restarts the song when going back after 3 seconds, else plays the previous', async () => {
@@ -204,11 +195,38 @@ describe('player', () => {
 		expect(player.volume).toBe(80)
 	})
 
-	it('toggles the expanded flag without persisting it', async () => {
-		const { player, toggleExpanded } = await loadPlayer()
+	it('toggles and persists the video size', async () => {
+		const { player, toggleVideoSize } = await loadPlayer()
 
-		toggleExpanded()
-		expect(player.expanded).toBe(true)
-		expect(localStorage.length).toBe(0)
+		toggleVideoSize()
+		expect(player.videoSize).toBe('large')
+		expect(localStorage.getItem('music-recs:video-size')).toBe('large')
+	})
+
+	it('pauses when the window is hidden and resumes when visible again', async () => {
+		const { player, playSong } = await loadPlayer()
+		playSong(songs[0], songs)
+		await flush()
+		FakePlayer.last.handlers.onStateChange({ data: 1 })
+
+		setVisibility('hidden')
+		expect(FakePlayer.last.pauseVideo).toHaveBeenCalled()
+		FakePlayer.last.handlers.onStateChange({ data: 2 })
+		expect(player.status).toBe('paused')
+
+		setVisibility('visible')
+		expect(FakePlayer.last.playVideo).toHaveBeenCalled()
+	})
+
+	it('does not resume a song the user paused before the window was hidden', async () => {
+		const { playSong } = await loadPlayer()
+		playSong(songs[0], songs)
+		await flush()
+		FakePlayer.last.handlers.onStateChange({ data: 2 })
+
+		setVisibility('hidden')
+		setVisibility('visible')
+
+		expect(FakePlayer.last.playVideo).not.toHaveBeenCalled()
 	})
 })

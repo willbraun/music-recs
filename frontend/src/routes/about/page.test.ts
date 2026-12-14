@@ -1,4 +1,10 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/svelte'
+import {
+	cleanup,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -89,7 +95,9 @@ describe('about page', () => {
 
 		expect(within(section).getByText('Loading requirements...')).toBeVisible()
 		expect(await within(section).findByText('Disk space')).toBeInTheDocument()
-		expect(within(section).getByText('At least 12 GB free.')).toBeInTheDocument()
+		expect(
+			within(section).getByText('At least 12 GB free.')
+		).toBeInTheDocument()
 		expect(within(section).getByText('Apple Silicon')).toBeInTheDocument()
 	})
 

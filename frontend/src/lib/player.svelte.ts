@@ -2,6 +2,8 @@ import type { Song } from '#lib/api.js'
 import { openExternalUrl } from '#lib/links.js'
 import { toast } from 'svelte-sonner'
 
+export type VideoSize = 'small' | 'large'
+
 export type PlayerStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error'
 
 export interface PlayerState {
@@ -15,7 +17,7 @@ export interface PlayerState {
 	duration: number
 	volume: number
 	muted: boolean
-	expanded: boolean
+	videoSize: VideoSize
 	error: string | null
 }
 
@@ -57,6 +59,7 @@ const YT_SCRIPT_URL = 'https://www.youtube.com/iframe_api'
 const YT_STATE = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3 }
 const VOLUME_KEY = 'music-recs:volume'
 const MUTED_KEY = 'music-recs:muted'
+const VIDEO_SIZE_KEY = 'music-recs:video-size'
 const DEFAULT_VOLUME = 80
 const POLL_INTERVAL_MS = 250
 // Previous restarts the current song once it has played longer than this.
@@ -80,7 +83,8 @@ export const player: PlayerState = $state({
 	duration: 0,
 	volume: readStoredVolume(),
 	muted: localStorage.getItem(MUTED_KEY) === 'true',
-	expanded: false,
+	videoSize:
+		localStorage.getItem(VIDEO_SIZE_KEY) === 'large' ? 'large' : 'small',
 	error: null,
 })
 
@@ -90,12 +94,26 @@ let instancePromise: Promise<YouTubePlayer> | null = null
 let apiPromise: Promise<YouTubeApi> | null = null
 let pollTimer: ReturnType<typeof setInterval> | null = null
 let loadToken = 0
-// True from a track change until the new video plays, so the old video's end-screen replay is inaudible.
-let isSilenced = false
 let isMediaSessionRegistered = false
+// Set when the window hides while playing, so playback resumes only if it was this code that paused it.
+let isPausedByHidden = false
+
+// YouTube requires playback to stop while the player is not visible, e.g. a minimized window.
+function handleVisibilityChange() {
+	if (document.visibilityState === 'hidden') {
+		if (player.status === 'playing') {
+			isPausedByHidden = true
+			instance?.pauseVideo()
+		}
+	} else if (isPausedByHidden) {
+		isPausedByHidden = false
+		if (player.status === 'paused') instance?.playVideo()
+	}
+}
 
 export function attachPlayerHost(element: HTMLElement) {
 	host = element
+	document.addEventListener('visibilitychange', handleVisibilityChange)
 }
 
 export function detachPlayerHost() {
@@ -104,7 +122,8 @@ export function detachPlayerHost() {
 	instance = null
 	instancePromise = null
 	host = null
-	isSilenced = false
+	isPausedByHidden = false
+	document.removeEventListener('visibilitychange', handleVisibilityChange)
 }
 
 function loadYouTubeApi(): Promise<YouTubeApi> {
@@ -146,10 +165,8 @@ function createInstance(): Promise<YouTubePlayer> {
 						width: '100%',
 						height: '100%',
 						playerVars: {
-							controls: 0,
 							playsinline: 1,
 							rel: 0,
-							modestbranding: 1,
 							origin: window.location.origin,
 						},
 						events: {
@@ -169,7 +186,7 @@ function createInstance(): Promise<YouTubePlayer> {
 
 function applyVolume() {
 	if (!instance) return
-	instance.setVolume(isSilenced ? 0 : player.volume)
+	instance.setVolume(player.volume)
 	if (player.muted) instance.mute()
 	else instance.unMute()
 }
@@ -192,7 +209,7 @@ function syncProgress() {
 }
 
 function updateMediaSession(song: Song) {
-	// Lets hardware media keys and OS controls drive the player.
+	// Media keys only act while the window is visible; YouTube forbids background playback.
 	if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
 	const artwork = song.album_art_url ?? song.thumbnail_url
 	navigator.mediaSession.metadata = new MediaMetadata({
@@ -202,14 +219,26 @@ function updateMediaSession(song: Song) {
 	})
 	if (isMediaSessionRegistered) return
 	isMediaSessionRegistered = true
-	navigator.mediaSession.setActionHandler('play', () => {
-		if (player.status !== 'playing') togglePlayback()
-	})
-	navigator.mediaSession.setActionHandler('pause', () => {
-		if (player.status === 'playing') togglePlayback()
-	})
-	navigator.mediaSession.setActionHandler('previoustrack', playPrevious)
-	navigator.mediaSession.setActionHandler('nexttrack', playNext)
+	const whenVisible = (action: () => void) => () => {
+		if (document.visibilityState === 'visible') action()
+	}
+	navigator.mediaSession.setActionHandler(
+		'play',
+		whenVisible(() => {
+			if (player.status !== 'playing') togglePlayback()
+		})
+	)
+	navigator.mediaSession.setActionHandler(
+		'pause',
+		whenVisible(() => {
+			if (player.status === 'playing') togglePlayback()
+		})
+	)
+	navigator.mediaSession.setActionHandler(
+		'previoustrack',
+		whenVisible(playPrevious)
+	)
+	navigator.mediaSession.setActionHandler('nexttrack', whenVisible(playNext))
 }
 
 async function startTrack(index: number) {
@@ -223,11 +252,6 @@ async function startTrack(index: number) {
 	player.duration = 0
 	player.error = null
 	updateMediaSession(song)
-
-	if (instance) {
-		isSilenced = true
-		applyVolume()
-	}
 
 	try {
 		const created = await createInstance()
@@ -249,10 +273,6 @@ function handleStateChange(event: { data: number }) {
 	switch (event.data) {
 		case YT_STATE.PLAYING:
 			player.status = 'playing'
-			if (isSilenced) {
-				isSilenced = false
-				applyVolume()
-			}
 			syncProgress()
 			startPolling()
 			break
@@ -336,12 +356,13 @@ export function stopPlayer() {
 	player.status = 'idle'
 	player.position = 0
 	player.duration = 0
-	player.expanded = false
 	player.error = null
+	isPausedByHidden = false
 }
 
 export function togglePlayback() {
 	if (!player.current) return
+	isPausedByHidden = false
 	if (player.status === 'playing') instance?.pauseVideo()
 	else if (player.status === 'paused') instance?.playVideo()
 	else if (player.status === 'error') void startTrack(player.index)
@@ -379,6 +400,7 @@ export function toggleMute() {
 	applyVolume()
 }
 
-export function toggleExpanded() {
-	player.expanded = !player.expanded
+export function toggleVideoSize() {
+	player.videoSize = player.videoSize === 'small' ? 'large' : 'small'
+	localStorage.setItem(VIDEO_SIZE_KEY, player.videoSize)
 }

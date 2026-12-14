@@ -81,6 +81,16 @@ If the code, its comments, and the request conflict or are ambiguous, identify t
 - Keep API communication in reusable modules rather than duplicating fetch logic throughout components.
 - Do not hardcode data that should come from the API or database.
 
+## Third Party APIs
+
+when adding 3rd party APIs, Add YouTube API docs for reference also. Also please warn me if a feature I request is not in compliance with 3rd party API docs
+
+- Use official SDKs or libraries for third-party APIs whenever available.
+- Always reference documentation to stay in compliance. Do not implement features that violate the API's terms of service. If I request a feature that is not allowed by the API's terms of service, please notify me.
+- Handle API errors and rate limits gracefully.
+- Avoid hardcoding API keys or secrets in the frontend; use environment variables or secure storage.
+- Document the usage and expected behavior of third-party API integrations.
+
 ## UI and UX
 
 - Reuse the existing components and styling (shadcn-svelte and Tailwind) rather than introducing new visual patterns.

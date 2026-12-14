@@ -1,12 +1,11 @@
 <script lang="ts">
 	import DiscardTasteDialog from '#lib/components/DiscardTasteDialog.svelte'
 	import Header from '#lib/components/Header.svelte'
-	import Player from '#lib/components/Player.svelte'
+	import VideoWindow from '#lib/components/VideoWindow.svelte'
 	import SwitchProfileDialog from '#lib/components/SwitchProfileDialog.svelte'
 	import { Button } from '#lib/components/ui/button/index.js'
 	import { Toaster } from '#lib/components/ui/sonner/index.js'
 	import { handleExternalLinkClick } from '#lib/links.js'
-	import { player } from '#lib/player.svelte.js'
 	import { loadProfileSettings } from '#lib/profileSettings.svelte.js'
 	import { loadProfiles, profiles } from '#lib/profiles.svelte.js'
 	import { closeRunStream, resumeRun } from '#lib/run.svelte.js'
@@ -60,7 +59,7 @@
 	<Header />
 {/if}
 
-<div class:pb-18={player.current}>
+<div>
 	{#if isProfilePage || hasProfile}
 		{@render children()}
 	{:else if profiles.status === 'error'}
@@ -73,4 +72,4 @@
 	{/if}
 </div>
 
-<Player />
+<VideoWindow />

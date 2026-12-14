@@ -1,18 +1,7 @@
 <script lang="ts">
 	import type { Song } from '#lib/api.js'
-	import AppleIcon from '#lib/components/icons/logos/Apple.svelte'
-	import SpotifyIcon from '#lib/components/icons/logos/Spotify.svelte'
-	import TidalIcon from '#lib/components/icons/logos/Tidal.svelte'
-	import YouTubeIcon from '#lib/components/icons/logos/YouTube.svelte'
-	import { buttonVariants } from '#lib/components/ui/button/index.js'
-	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js'
-	import {
-		buildAppleMusicSearchUrl,
-		buildSpotifySearchUrl,
-		buildTidalSearchUrl,
-	} from '#lib/links.js'
+	import SongLinksMenu from '#lib/components/SongLinksMenu.svelte'
 	import { player } from '#lib/player.svelte.js'
-	import Ellipsis from '@lucide/svelte/icons/ellipsis'
 	import MusicIcon from '@lucide/svelte/icons/music'
 	import { cn } from 'cn'
 
@@ -93,70 +82,10 @@
 		>
 	</button>
 	<div class="absolute top-1/2 right-2 -translate-y-1/2">
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger
-				class={cn(
-					buttonVariants({ variant: 'ghost', size: 'icon' }),
-					'hover:brightness-150'
-				)}
-				aria-label="More options for {song.title}"
-			>
-				<Ellipsis aria-hidden="true" />
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-42">
-				<DropdownMenu.Item>
-					{#snippet child({ props })}
-						<a
-							{...props}
-							href={song.url}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<YouTubeIcon class="size-5" />
-							YouTube
-						</a>
-					{/snippet}
-				</DropdownMenu.Item>
-				<DropdownMenu.Item>
-					{#snippet child({ props })}
-						<a
-							{...props}
-							href={buildAppleMusicSearchUrl(song)}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<AppleIcon class="size-5" />
-							Apple Music
-						</a>
-					{/snippet}
-				</DropdownMenu.Item>
-				<DropdownMenu.Item>
-					{#snippet child({ props })}
-						<a
-							{...props}
-							href={buildSpotifySearchUrl(song)}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<SpotifyIcon class="size-5" />
-							Spotify
-						</a>
-					{/snippet}
-				</DropdownMenu.Item>
-				<DropdownMenu.Item>
-					{#snippet child({ props })}
-						<a
-							{...props}
-							href={buildTidalSearchUrl(song)}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<TidalIcon class="size-5" />
-							Tidal
-						</a>
-					{/snippet}
-				</DropdownMenu.Item>
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
+		<SongLinksMenu
+			{song}
+			label="More options for {song.title}"
+			class="hover:brightness-150"
+		/>
 	</div>
 </div>
