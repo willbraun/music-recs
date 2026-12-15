@@ -95,10 +95,10 @@ describe('about page', () => {
 			within(section).getByText(/not affiliated with or endorsed by any/)
 		).toBeInTheDocument()
 		expect(
-			within(section).getByText(/some may restrict retrieving/)
+			within(section).getByText(/may violate them/)
 		).toBeInTheDocument()
 		expect(
-			within(section).getByText(/You are responsible for how you use this app/)
+			within(section).getByText(/provided "as is", without warranty/)
 		).toBeInTheDocument()
 		expect(
 			within(section).getByRole('link', { name: 'MusicBrainz' })

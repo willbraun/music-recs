@@ -13,11 +13,11 @@ describe('ProfileForm', () => {
 		render(ProfileForm, { onsubmit, submitLabel: 'Create profile' })
 		const submit = screen.getByRole('button', { name: 'Create profile' })
 
-		expect(submit).toHaveAttribute('aria-disabled', 'true')
+		expect(submit).toBeDisabled()
 		await user.type(screen.getByLabelText('Name'), '   ')
-		expect(submit).toHaveAttribute('aria-disabled', 'true')
+		expect(submit).toBeDisabled()
 		await user.type(screen.getByLabelText('Name'), 'Ann')
-		expect(submit).toHaveAttribute('aria-disabled', 'false')
+		expect(submit).toBeEnabled()
 	})
 
 	it('submits the trimmed name and the chosen emoji', async () => {
@@ -71,10 +71,7 @@ describe('ProfileForm', () => {
 		await user.type(screen.getByLabelText('Or type your own emoji'), 'a')
 
 		expect(screen.getByLabelText('Or type your own emoji')).toHaveValue('')
-		expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute(
-			'aria-disabled',
-			'true'
-		)
+		expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
 	})
 
 	it('blocks saving a profile whose avatar is not an emoji', () => {
@@ -84,10 +81,7 @@ describe('ProfileForm', () => {
 		})
 
 		expect(screen.getByRole('alert')).toHaveTextContent(/must be an emoji/)
-		expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute(
-			'aria-disabled',
-			'true'
-		)
+		expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
 	})
 
 	it('offers cancel only when there is somewhere to go back to', () => {
