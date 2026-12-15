@@ -5,6 +5,7 @@ import {
 	buildTidalSearchUrl,
 } from '#lib/links.js'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('#lib/player.svelte.js', () => ({
@@ -33,51 +34,27 @@ function getImage(container: HTMLElement): HTMLImageElement | null {
 
 afterEach(cleanup)
 
-describe('SongCard YouTube link', () => {
-	it('opens the song on YouTube in a new tab', () => {
+describe('SongCard links menu', () => {
+	it('offers the streaming services from a single menu button', async () => {
 		render(SongCard, { song })
 
-		const link = screen.getByRole('link', {
-			name: 'Open Test Song on YouTube',
-		})
-		expect(link).toHaveAttribute('href', song.url)
-		expect(link).toHaveAttribute('target', '_blank')
-		expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-	})
-})
+		await userEvent.click(
+			screen.getByRole('button', { name: 'More options for Test Song' })
+		)
 
-describe('SongCard Apple Music link', () => {
-	it('opens an Apple Music search for the song in a new tab', () => {
-		render(SongCard, { song })
-
-		const link = screen.getByRole('link', {
-			name: 'Open Test Song on Apple Music',
-		})
-		expect(link).toHaveAttribute('href', buildAppleMusicSearchUrl(song))
-		expect(link).toHaveAttribute('target', '_blank')
-		expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-	})
-})
-
-describe('SongCard Spotify link', () => {
-	it('opens a Spotify search for the song in a new tab', () => {
-		render(SongCard, { song })
-
-		const link = screen.getByRole('link', { name: 'Open Test Song on Spotify' })
-		expect(link).toHaveAttribute('href', buildSpotifySearchUrl(song))
-		expect(link).toHaveAttribute('target', '_blank')
-		expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-	})
-})
-
-describe('SongCard Tidal link', () => {
-	it('opens a Tidal search for the song in a new tab', () => {
-		render(SongCard, { song })
-
-		const link = screen.getByRole('link', { name: 'Open Test Song on Tidal' })
-		expect(link).toHaveAttribute('href', buildTidalSearchUrl(song))
-		expect(link).toHaveAttribute('target', '_blank')
-		expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+		// jsdom never positions the popover, so items have no accessible name.
+		const getItem = (name: string) =>
+			screen.getByText(name).closest('[role="menuitem"]')
+		expect(getItem('YouTube')).toHaveAttribute('href', song.url)
+		expect(getItem('Apple Music')).toHaveAttribute(
+			'href',
+			buildAppleMusicSearchUrl(song)
+		)
+		expect(getItem('Spotify')).toHaveAttribute(
+			'href',
+			buildSpotifySearchUrl(song)
+		)
+		expect(getItem('Tidal')).toHaveAttribute('href', buildTidalSearchUrl(song))
 	})
 })
 

@@ -40,7 +40,7 @@
 		class="mx-auto flex max-w-7xl items-center gap-2 px-6 py-3"
 		aria-label="Main"
 	>
-		<a href="/" class="mr-6 flex items-center gap-4 font-semibold">
+		<a href="/" tabindex={0} class="mr-6 flex items-center gap-4 font-semibold">
 			<MusicRecs />
 			<p>Music Recs</p>
 		</a>
@@ -48,6 +48,7 @@
 			{@const isActive = page.url.pathname === link.href}
 			<a
 				href={link.href}
+				tabindex={0}
 				class="rounded-full px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring {isActive
 					? 'bg-muted font-medium text-foreground'
 					: 'text-muted-foreground hover:text-foreground'}"
@@ -63,6 +64,7 @@
 					rel="noopener noreferrer"
 					size="sm"
 					title="Version {update.latestVersion} is available"
+					tabindex={0}
 				>
 					New Version Available
 					<ExternalLinkIcon aria-hidden="true" />
@@ -74,6 +76,7 @@
 					<DropdownMenu.Trigger
 						class="group flex cursor-pointer items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						aria-label="Profile menu, {activeProfile.name}"
+						tabindex={0}
 					>
 						<ProfileAvatar
 							avatar={activeProfile.avatar}
@@ -89,6 +92,7 @@
 							<DropdownMenu.Item
 								class="gap-3 py-2"
 								onSelect={() => switchProfile(profile.id)}
+								tabindex={0}
 							>
 								<ProfileAvatar avatar={profile.avatar} class="size-8 text-lg" />
 								<span class="truncate">{profile.name}</span>

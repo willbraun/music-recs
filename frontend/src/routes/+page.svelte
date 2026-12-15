@@ -125,12 +125,17 @@
 		{:else if taste.status === 'error'}
 			<div class="flex flex-col items-center gap-3">
 				<p class="text-muted-foreground">{taste.error}</p>
-				<Button type="button" variant="outline" onclick={loadTaste}
+				<Button tabindex={0} type="button" variant="outline" onclick={loadTaste}
 					>Retry</Button
 				>
 			</div>
 		{:else if taste.status === 'none'}
-			<Button type="button" size="lg" onclick={() => (isTasteModalOpen = true)}>
+			<Button
+				type="button"
+				size="lg"
+				tabindex={0}
+				onclick={() => (isTasteModalOpen = true)}
+			>
 				<MusicIcon />
 				What music do you like?
 			</Button>
@@ -139,6 +144,7 @@
 				<Button
 					type="submit"
 					size="lg"
+					tabindex={0}
 					disabled={isRunActive ||
 						isDownloading ||
 						profileSettingsLoad.isLoading}
@@ -154,6 +160,7 @@
 							type="button"
 							class={buttonVariants({ variant: 'outline', size: 'icon-lg' })}
 							aria-label="Settings"
+							tabindex={0}
 						>
 							<SettingsIcon />
 						</Popover.Trigger>
@@ -170,6 +177,7 @@
 										variant="outline"
 										size="icon"
 										aria-label="Fewer songs"
+										tabindex={0}
 										disabled={profileSettingsLoad.isLoading ||
 											discoverSettings.count <= MIN_COUNT}
 										onclick={() => setDiscoverCount(discoverSettings.count - 1)}
@@ -185,6 +193,7 @@
 										variant="outline"
 										size="icon"
 										aria-label="More songs"
+										tabindex={0}
 										disabled={profileSettingsLoad.isLoading ||
 											discoverSettings.count >= MAX_COUNT}
 										onclick={() => setDiscoverCount(discoverSettings.count + 1)}
@@ -227,6 +236,7 @@
 							type="button"
 							variant="outline"
 							size="lg"
+							tabindex={0}
 							onclick={cancelCurrentRun}>Cancel</Button
 						>
 					{/if}
@@ -262,6 +272,7 @@
 				</h2>
 				{#if isPlayVisible}
 					<Button
+						tabindex={0}
 						type="button"
 						variant="outline"
 						class={gridRevealClass}

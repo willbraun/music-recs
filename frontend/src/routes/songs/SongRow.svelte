@@ -29,6 +29,7 @@
 
 <div class="relative rounded-lg hover:bg-muted {isCurrent ? 'bg-muted' : ''}">
 	<button
+		tabindex={0}
 		type="button"
 		class="grid w-full cursor-pointer grid-cols-[3rem_1fr_auto] items-center gap-4 rounded-lg py-2 pr-12 pl-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[3rem_2fr_1.5fr_1.5fr_4rem]"
 		aria-label="Play {song.title} by {song.artist}"

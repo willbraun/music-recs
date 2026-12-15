@@ -139,7 +139,8 @@
 			</Alert.Root>
 		{/if}
 		<div class="flex justify-end">
-			<Button type="submit" disabled={!canSave}>{saveLabel}</Button>
+			<Button type="submit" tabindex={0} disabled={!canSave}>{saveLabel}</Button
+			>
 		</div>
 	</div>
 </form>

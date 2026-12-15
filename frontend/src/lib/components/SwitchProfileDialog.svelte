@@ -37,10 +37,20 @@
 			</Dialog.Description>
 		</Dialog.Header>
 		<Dialog.Footer>
-			<Button type="button" variant="outline" onclick={cancelProfileSwitch}>
+			<Button
+				tabindex={0}
+				type="button"
+				variant="outline"
+				onclick={cancelProfileSwitch}
+			>
 				Stay
 			</Button>
-			<Button type="button" disabled={isSwitching} onclick={switchProfile}>
+			<Button
+				tabindex={0}
+				type="button"
+				disabled={isSwitching}
+				onclick={switchProfile}
+			>
 				Cancel and switch
 			</Button>
 		</Dialog.Footer>

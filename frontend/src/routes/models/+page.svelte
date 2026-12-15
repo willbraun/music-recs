@@ -48,7 +48,12 @@
 	{:else if modelCache.status === 'error'}
 		<div class="flex flex-col items-center gap-3 py-12 text-center">
 			<p class="text-muted-foreground">{modelCache.error}</p>
-			<Button type="button" variant="outline" onclick={loadModelCache}>
+			<Button
+				tabindex={0}
+				type="button"
+				variant="outline"
+				onclick={loadModelCache}
+			>
 				Retry
 			</Button>
 		</div>

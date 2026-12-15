@@ -106,6 +106,7 @@
 	{#if !status.downloaded && !activeDownload}
 		<div>
 			<Button
+				tabindex={0}
 				type="button"
 				aria-label="{download?.state === 'failed'
 					? 'Retry'
@@ -122,6 +123,7 @@
 				type="button"
 				aria-label="Remove {status.name}"
 				disabled={isBusy || isRemoving}
+				tabindex={0}
 				onclick={() => (isConfirmOpen = true)}
 			>
 				<Trash2Icon />
@@ -151,10 +153,15 @@
 		<Dialog.Footer>
 			<Dialog.Close>
 				{#snippet child({ props })}
-					<Button variant="outline" {...props}>Cancel</Button>
+					<Button tabindex={0} variant="outline" {...props}>Cancel</Button>
 				{/snippet}
 			</Dialog.Close>
-			<Button type="button" variant="destructive" onclick={confirmRemove}>
+			<Button
+				tabindex={0}
+				type="button"
+				variant="destructive"
+				onclick={confirmRemove}
+			>
 				Remove
 			</Button>
 		</Dialog.Footer>

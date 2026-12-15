@@ -160,6 +160,7 @@
 					role="radio"
 					aria-checked={avatar === choice}
 					aria-label="Use {choice} as avatar"
+					tabindex={0}
 					class={cn(
 						'flex size-11 cursor-pointer items-center justify-center rounded-md text-2xl outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
 						avatar === choice && 'bg-muted ring-2 ring-primary'
@@ -196,6 +197,7 @@
 	<div class="flex items-center gap-3">
 		{#if ondelete}
 			<Button
+				tabindex={0}
 				type="button"
 				variant="destructive"
 				onclick={() => (isConfirmingDelete = true)}>Delete profile</Button
@@ -203,9 +205,11 @@
 		{/if}
 		<div class="ml-auto flex items-center gap-3">
 			{#if cancelHref}
-				<Button href={cancelHref} variant="outline">Cancel</Button>
+				<Button href={cancelHref} variant="outline" tabindex={0}>Cancel</Button>
 			{/if}
-			<Button type="submit" disabled={!canSave}>{submitLabel}</Button>
+			<Button type="submit" disabled={!canSave} tabindex={0}
+				>{submitLabel}</Button
+			>
 		</div>
 	</div>
 </form>
@@ -221,11 +225,13 @@
 			</Dialog.Header>
 			<Dialog.Footer>
 				<Button
+					tabindex={0}
 					type="button"
 					variant="outline"
 					onclick={() => (isConfirmingDelete = false)}>Cancel</Button
 				>
 				<Button
+					tabindex={0}
 					type="button"
 					variant="destructive"
 					disabled={isDeleting}

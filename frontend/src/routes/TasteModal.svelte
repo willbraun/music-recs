@@ -115,7 +115,12 @@
 						</p>
 					{/each}
 					<div class="flex flex-wrap items-center gap-3">
-						<Button type="button" disabled={isStarting} onclick={startDownload}>
+						<Button
+							tabindex={0}
+							type="button"
+							disabled={isStarting}
+							onclick={startDownload}
+						>
 							<DownloadIcon />
 							{failures.length > 0 ? 'Retry Download' : 'Download Models'}
 						</Button>

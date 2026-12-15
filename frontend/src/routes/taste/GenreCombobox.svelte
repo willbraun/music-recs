@@ -73,6 +73,7 @@
 						class="absolute inset-0 h-full w-full justify-end bg-card px-2.5 font-normal"
 						role="combobox"
 						aria-expanded={isOpen}
+						tabindex={0}
 					>
 						<ChevronDownIcon class="text-muted-foreground" />
 					</Button>

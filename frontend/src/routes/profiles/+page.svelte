@@ -30,8 +30,11 @@
 	{:else if profiles.status === 'error'}
 		<div class="flex flex-col items-center gap-3 text-center">
 			<p class="text-muted-foreground">{profiles.error}</p>
-			<Button type="button" variant="outline" onclick={loadProfiles}
-				>Retry</Button
+			<Button
+				tabindex={0}
+				type="button"
+				variant="outline"
+				onclick={loadProfiles}>Retry</Button
 			>
 		</div>
 	{:else}
@@ -39,6 +42,7 @@
 			{#each profiles.items as profile (profile.id)}
 				<li>
 					<button
+						tabindex={0}
 						type="button"
 						class="group flex w-32 cursor-pointer flex-col items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						onclick={() => chooseProfile(profile.id)}

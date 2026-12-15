@@ -17,6 +17,7 @@
 	aria-pressed={isDark}
 	title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
 	onclick={() => chooseTheme(isDark ? 'light' : 'dark')}
+	tabindex={0}
 >
 	{#if isDark}
 		<MoonIcon aria-hidden="true" />

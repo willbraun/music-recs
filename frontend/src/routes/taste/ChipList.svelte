@@ -25,6 +25,7 @@
 				>
 					{item}
 					<button
+						tabindex={0}
 						type="button"
 						class="pointer-events-auto cursor-pointer rounded-full outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring"
 						aria-label="Remove {item}"

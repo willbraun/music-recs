@@ -91,6 +91,7 @@
 			placeholder={items.length === 0 ? placeholder : ''}
 			maxlength={MAX_ITEM_CHARS}
 			autocomplete="off"
+			tabindex={0}
 			class="h-6 min-w-24 flex-1 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent"
 			aria-describedby={message ? `${id}-message` : undefined}
 			aria-invalid={message ? true : undefined}

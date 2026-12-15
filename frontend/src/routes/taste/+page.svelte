@@ -32,7 +32,9 @@
 	{:else if taste.status === 'error'}
 		<div class="flex flex-col items-center gap-3 py-12 text-center">
 			<p class="text-muted-foreground">{taste.error}</p>
-			<Button type="button" variant="outline" onclick={loadTaste}>Retry</Button>
+			<Button tabindex={0} type="button" variant="outline" onclick={loadTaste}
+				>Retry</Button
+			>
 		</div>
 	{:else}
 		<TasteForm />

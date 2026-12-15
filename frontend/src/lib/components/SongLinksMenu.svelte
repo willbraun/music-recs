@@ -47,6 +47,7 @@
 			className
 		)}
 		aria-label={label}
+		tabindex={0}
 	>
 		<Ellipsis aria-hidden="true" />
 	</DropdownMenu.Trigger>

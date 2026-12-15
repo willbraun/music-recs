@@ -78,6 +78,7 @@
 				{#if total > pageSize}
 					<div class="flex items-center gap-1">
 						<Button
+							tabindex={0}
 							type="button"
 							variant="outline"
 							size="icon-sm"
@@ -88,6 +89,7 @@
 							<ChevronLeftIcon />
 						</Button>
 						<Button
+							tabindex={0}
 							type="button"
 							variant="outline"
 							size="icon-sm"
@@ -121,7 +123,9 @@
 	{:else if errorMessage}
 		<div class="flex flex-col items-center gap-3 py-12 text-center">
 			<p class="text-muted-foreground">{errorMessage}</p>
-			<Button type="button" variant="outline" onclick={loadSongs}>Retry</Button>
+			<Button tabindex={0} type="button" variant="outline" onclick={loadSongs}
+				>Retry</Button
+			>
 		</div>
 	{:else if songs.length === 0}
 		<p class="py-12 text-center text-muted-foreground">

@@ -42,7 +42,9 @@
 	{:else}
 		<div class="flex flex-col items-start gap-3">
 			<p class="text-muted-foreground">This profile does not exist.</p>
-			<Button href="/profiles" variant="outline">Choose a profile</Button>
+			<Button tabindex={0} href="/profiles" variant="outline"
+				>Choose a profile</Button
+			>
 		</div>
 	{/if}
 </main>

@@ -73,6 +73,7 @@
 		<div class="flex flex-wrap items-center gap-3 text-sm">
 			{#if update.latestVersion}
 				<Button
+					tabindex={0}
 					href={RELEASES_URL}
 					target="_blank"
 					rel="noopener noreferrer"
@@ -83,6 +84,7 @@
 				</Button>
 			{:else}
 				<Button
+					tabindex={0}
 					size="sm"
 					disabled={update.status === 'checking'}
 					onclick={() => checkForUpdates()}

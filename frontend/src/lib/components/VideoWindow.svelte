@@ -204,6 +204,7 @@
 			{/if}
 		</div>
 		<Button
+			tabindex={0}
 			variant="ghost"
 			size="icon-sm"
 			class="shrink-0"
@@ -213,6 +214,7 @@
 			{#if isLarge}<Minimize2Icon />{:else}<Maximize2Icon />{/if}
 		</Button>
 		<Button
+			tabindex={0}
 			variant="ghost"
 			size="icon-sm"
 			class="shrink-0"
@@ -224,6 +226,7 @@
 	</div>
 	<div class="flex items-center gap-1 px-1 pb-1">
 		<Button
+			tabindex={0}
 			variant="ghost"
 			size="icon-sm"
 			class="shrink-0"
@@ -234,6 +237,7 @@
 			<SkipBackIcon />
 		</Button>
 		<Button
+			tabindex={0}
 			variant="ghost"
 			size="icon-sm"
 			class="shrink-0"
@@ -250,6 +254,7 @@
 			{/if}
 		</Button>
 		<Button
+			tabindex={0}
 			variant="ghost"
 			size="icon-sm"
 			class="shrink-0"

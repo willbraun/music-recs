@@ -41,10 +41,20 @@
 			</Dialog.Description>
 		</Dialog.Header>
 		<Dialog.Footer>
-			<Button type="button" variant="outline" onclick={cancelLeave}>
+			<Button
+				tabindex={0}
+				type="button"
+				variant="outline"
+				onclick={cancelLeave}
+			>
 				Keep editing
 			</Button>
-			<Button type="button" variant="destructive" onclick={confirmLeave}>
+			<Button
+				tabindex={0}
+				type="button"
+				variant="destructive"
+				onclick={confirmLeave}
+			>
 				Discard
 			</Button>
 		</Dialog.Footer>

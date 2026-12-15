@@ -65,8 +65,11 @@
 	{:else if profiles.status === 'error'}
 		<div class="flex flex-col items-center gap-3 py-24 text-center">
 			<p class="text-muted-foreground">{profiles.error}</p>
-			<Button type="button" variant="outline" onclick={loadProfiles}
-				>Retry</Button
+			<Button
+				tabindex={0}
+				type="button"
+				variant="outline"
+				onclick={loadProfiles}>Retry</Button
 			>
 		</div>
 	{/if}
