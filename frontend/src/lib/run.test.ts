@@ -20,7 +20,6 @@ vi.mock('svelte-sonner', () => ({ toast: { error: toastErrorMock } }))
 
 import { ApiError } from '#lib/api.js'
 import { taste } from '#lib/taste.svelte.js'
-import { youtubeNotice } from '#lib/youtubeNotice.svelte.js'
 import {
 	cancelCurrentRun,
 	handleRunEvent,
@@ -91,21 +90,6 @@ beforeEach(() => {
 })
 
 describe('startNewRun', () => {
-	it('waits for the YouTube notice instead of requesting a run', async () => {
-		Object.assign(youtubeNotice, {
-			status: 'ready',
-			accepted: false,
-			isDismissed: true,
-		})
-
-		await startNewRun(5, 30)
-
-		expect(startRunMock).not.toHaveBeenCalled()
-		expect(run.phase).toBe('idle')
-		expect(youtubeNotice.isDismissed).toBe(false)
-		Object.assign(youtubeNotice, { status: 'loading', isDismissed: false })
-	})
-
 	it('enters preparing, requests the run, and opens the stream', async () => {
 		const pending = startNewRun(5, 30)
 		expect(run.phase).toBe('preparing')

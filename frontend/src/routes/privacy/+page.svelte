@@ -2,7 +2,6 @@
 	const LINK_CLASS =
 		'rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
 
-	// Every request the app makes leaves this computer, so each is listed with what it sends.
 	const SERVICES = [
 		{
 		name: 'YouTube Music and YouTube',
@@ -12,7 +11,7 @@
 		{
 			name: 'YouTube embedded player',
 			detail:
-				'Loads Google scripts and plays the song when you open it. Google may set cookies and collect data under its own privacy policy.',
+				"Loads Google's embedded YouTube player to play the song. Google may set cookies and collect data under its own privacy policy.",
 		},
 		{
 			name: 'MusicBrainz and Cover Art Archive',
@@ -22,7 +21,7 @@
 		{
 			name: 'Hugging Face',
 			detail:
-				'Model downloads. Nothing about you is sent beyond the request itself.',
+				'Downloads model files.',
 		},
 		{
 			name: 'GitHub',
@@ -70,7 +69,7 @@
 	<section class="flex flex-col gap-3" aria-labelledby="audio-heading">
 		<h2 id="audio-heading" class="text-xl font-semibold">Audio</h2>
 		<p class="text-muted-foreground">
-			A short clip of each candidate song is saved to a temporary folder,
+			A short clip of each candidate song is temporarily saved,
 			analyzed by a model running on this computer, and deleted right after.
 			Clips are never uploaded or kept, and no music is stored.
 		</p>
@@ -112,8 +111,7 @@
 		<h2 id="control-heading" class="text-xl font-semibold">Your control</h2>
 		<p class="text-muted-foreground">
 			You can delete the local database, remove models from the Models page, and
-			avoid contacting YouTube's player by not opening songs. The app is not
-			directed at children.
+			avoid contacting the embedded YouTube player by not playing songs.
 		</p>
 	</section>
 

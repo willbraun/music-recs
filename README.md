@@ -10,12 +10,12 @@ Music Recs is a desktop app that recommends songs based on your musical taste. I
 
 ## Requirements
 
-| | macOS | Windows |
-| --- | --- | --- |
-| **Operating system** | macOS 14 or later | Windows 10 or 11 (64-bit) |
-| **Processor / graphics** | Apple Silicon (M1 or newer). Intel Macs are not supported. | A Vulkan-capable GPU from NVIDIA, AMD or Intel. Without one, analysis is far too slow to use. |
-| **Memory** | 16 GB or more of unified memory. Peak usage is around 9 GB while a song clip is analyzed. | 16 GB or more of RAM. Peak usage is around 11 GB while a song clip is analyzed. Layers that fit in graphics memory run on the GPU and the rest on the processor. |
-| **Disk space** | At least 12 GB free for the two models | At least 16 GB free for the two models |
+|                          | macOS                                                                                     | Windows                                                                                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Operating system**     | macOS 14 or later                                                                         | Windows 10 or 11 (64-bit)                                                                                                                                        |
+| **Processor / graphics** | Apple Silicon (M1 or newer). Intel Macs are not supported.                                | A Vulkan-capable GPU from NVIDIA, AMD or Intel. Without one, analysis is far too slow to use.                                                                    |
+| **Memory**               | 16 GB or more of unified memory. Peak usage is around 9 GB while a song clip is analyzed. | 16 GB or more of RAM. Peak usage is around 11 GB while a song clip is analyzed. Layers that fit in graphics memory run on the GPU and the rest on the processor. |
+| **Disk space**           | At least 12 GB free for the two models                                                    | At least 16 GB free for the two models                                                                                                                           |
 
 - **Models:** stored in the Hugging Face cache.
 - **Internet:** needed to download the models, search and fetch audio from YouTube Music, look up artwork from MusicBrainz and the Cover Art Archive, and check GitHub for new releases.
@@ -77,6 +77,6 @@ The app searches YouTube Music and looks up artwork from MusicBrainz and the Cov
 
 ## Third-party services and responsibility
 
-Music Recs is not affiliated with or endorsed by YouTube, Google, MusicBrainz, Hugging Face or any other service it uses. It temporarily downloads short audio clips from YouTube for on-device analysis. YouTube's Terms of Service do not allow downloading content this way, so using this feature may violate them. The app asks you to acknowledge this before your first run, and you use it at your own risk. You are responsible for how you use the app and for following the terms and laws that apply to you. The software is provided "as is", without warranty. See the in-app Privacy page for what is sent to each service.
+Music Recs is not affiliated with or endorsed by YouTube, Google, MusicBrainz, Hugging Face, or any other service it uses. It temporarily downloads short audio clips from YouTube for on-device analysis, which are deleted right after. YouTube's Terms of Service restrict downloading content this way, so this feature may violate them. The software is provided "as is", without warranty. See the in-app Privacy page for information about what is sent to each service.
 
 Music Recs is built on open-source software, including [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [FastAPI](https://fastapi.tiangolo.com), [SvelteKit](https://svelte.dev) and [Tauri](https://tauri.app).

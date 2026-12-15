@@ -2,7 +2,6 @@
 	import { getSystem, type SystemInfo } from '#lib/api.js'
 	import { Button } from '#lib/components/ui/button/index.js'
 	import { modelCache, watchModelCache } from '#lib/modelCache.svelte.js'
-	import { YOUTUBE_NOTICE_TEXT } from '#lib/youtubeNotice.svelte.js'
 	import { checkForUpdates, RELEASES_URL, update } from '#lib/update.svelte.js'
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw'
@@ -181,10 +180,9 @@
 			GitHub (update checks). It is not affiliated with or endorsed by any of
 			them, and all trademarks belong to their owners.
 		</p>
-		<p class="text-muted-foreground">{YOUTUBE_NOTICE_TEXT}</p>
 		<p class="text-muted-foreground">
-			Other services have their own terms too. You are responsible for how you
-			use this app and for following the terms and laws that apply to you. The
+			These services have their own terms. YouTube's Terms of Service restrict
+			downloading content in this way, and this feature may violate them. The
 			software is provided "as is", without warranty.
 		</p>
 		<p class="text-muted-foreground">

@@ -95,7 +95,7 @@ describe('about page', () => {
 			within(section).getByText(/not affiliated with or endorsed by any/)
 		).toBeInTheDocument()
 		expect(
-			within(section).getByText(/may not be permitted under YouTube/)
+			within(section).getByText(/some may restrict retrieving/)
 		).toBeInTheDocument()
 		expect(
 			within(section).getByText(/You are responsible for how you use this app/)

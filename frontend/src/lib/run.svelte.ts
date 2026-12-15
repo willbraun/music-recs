@@ -9,7 +9,6 @@ import {
 } from '#lib/api.js'
 import { appendToQueue } from '#lib/player.svelte.js'
 import { clearTaste } from '#lib/taste.svelte.js'
-import { requireYoutubeNotice } from '#lib/youtubeNotice.svelte.js'
 import { toast } from 'svelte-sonner'
 
 // Tags the player queue built from this run's recommendations.
@@ -188,7 +187,6 @@ function listenToRun(id: string, isResume: boolean) {
 
 export async function startNewRun(count: number, exploration: number) {
 	if (isRunActive()) return
-	if (!requireYoutubeNotice()) return
 	closeRunStream()
 	Object.assign(run, createInitialState(), {
 		phase: 'preparing',
