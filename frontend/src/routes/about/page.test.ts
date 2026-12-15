@@ -94,9 +94,7 @@ describe('about page', () => {
 		expect(
 			within(section).getByText(/not affiliated with or endorsed by any/)
 		).toBeInTheDocument()
-		expect(
-			within(section).getByText(/may violate them/)
-		).toBeInTheDocument()
+		expect(within(section).getByText(/may violate them/)).toBeInTheDocument()
 		expect(
 			within(section).getByText(/provided "as is", without warranty/)
 		).toBeInTheDocument()

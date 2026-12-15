@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Link from '#lib/components/Link.svelte'
 	import { listSongs, type Song } from '#lib/api.js'
 	import { Button } from '#lib/components/ui/button/index.js'
 	import { playSong } from '#lib/player.svelte.js'
@@ -129,9 +130,7 @@
 		</div>
 	{:else if songs.length === 0}
 		<p class="py-12 text-center text-muted-foreground">
-			No songs yet. Find some on the <a href="/" class="underline"
-				>Discover page</a
-			>.
+			No songs yet. Find some on the <Link href="/">Discover page</Link>.
 		</p>
 	{:else}
 		<ul class="flex flex-col">

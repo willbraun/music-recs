@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Link from '#lib/components/Link.svelte'
 	import { getSystem, type SystemInfo } from '#lib/api.js'
 	import { Button } from '#lib/components/ui/button/index.js'
 	import { modelCache, watchModelCache } from '#lib/modelCache.svelte.js'
@@ -6,9 +7,6 @@
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw'
 	import { onMount } from 'svelte'
-
-	const LINK_CLASS =
-		'rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
 
 	// The requirements and models depend on the computer's backend, so the API reports them.
 	let system = $state<SystemInfo | null>(null)
@@ -50,24 +48,12 @@
 		</p>
 		<p class="mt-4 text-muted-foreground">
 			Version {__APP_VERSION__} · © 2026 Will Braun ·
-			<a
-				class={LINK_CLASS}
-				href="/licenses/mit.txt"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				MIT License</a
-			>
+			<Link href="/licenses/mit.txt" external>MIT License</Link>
 			·
-			<a class={LINK_CLASS} href="/privacy">Privacy</a>
+			<Link href="/privacy">Privacy</Link>
 			·
-			<a
-				class={LINK_CLASS}
-				href="https://github.com/willbraun/music-recs"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				GitHub</a
+			<Link href="https://github.com/willbraun/music-recs" external>
+				GitHub</Link
 			>
 		</p>
 		<div class="flex flex-wrap items-center gap-3 text-sm">
@@ -145,27 +131,16 @@
 			This application supports {modelCache.items
 				.map((model) => model.name)
 				.join(' and ')}, which are both licensed under the
-			<a
-				class={LINK_CLASS}
-				href="/licenses/apache-2.0.txt"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				Apache License 2.0</a
-			>. The models are downloaded separately from their respective repositories
+			<Link href="/licenses/apache-2.0.txt" external>Apache License 2.0</Link>.
+			The models are downloaded separately from their respective repositories
 			and are not bundled with this application.
 		</p>
 		<ul class="flex list-disc flex-col gap-1.5 pl-5 text-muted-foreground">
 			{#each modelCache.items as model (model.id)}
 				<li>
-					<a
-						class={LINK_CLASS}
-						href={model.url}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
+					<Link href={model.url} external>
 						{model.name}
-					</a>
+					</Link>
 				</li>
 			{/each}
 		</ul>
@@ -189,24 +164,12 @@
 		</p>
 		<p class="text-muted-foreground">
 			Artist and album data come from
-			<a
-				class={LINK_CLASS}
-				href="https://musicbrainz.org"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				MusicBrainz</a
-			>
+			<Link href="https://musicbrainz.org" external>MusicBrainz</Link>
 			and
-			<a
-				class={LINK_CLASS}
-				href="https://coverartarchive.org"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				Cover Art Archive</a
-			>. See the <a class={LINK_CLASS} href="/privacy">privacy page</a> for what is
-			sent to each service.
+			<Link href="https://coverartarchive.org" external>
+				Cover Art Archive</Link
+			>. See the
+			<Link href="/privacy">privacy page</Link> for what is sent to each service.
 		</p>
 	</section>
 </main>

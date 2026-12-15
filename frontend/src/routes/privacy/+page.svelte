@@ -1,12 +1,10 @@
 <script lang="ts">
-	const LINK_CLASS =
-		'rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
-
+	import Link from '#lib/components/Link.svelte'
 	const SERVICES = [
 		{
-		name: 'YouTube Music and YouTube',
-		detail:
-			"Search queries and video IDs are used to find songs and download short clips for analysis. This type of downloading may be restricted by YouTube's Terms of Service.",
+			name: 'YouTube Music and YouTube',
+			detail:
+				"Search queries and video IDs are used to find songs and download short clips for analysis. This type of downloading may be restricted by YouTube's Terms of Service.",
 		},
 		{
 			name: 'YouTube embedded player',
@@ -20,8 +18,7 @@
 		},
 		{
 			name: 'Hugging Face',
-			detail:
-				'Downloads model files.',
+			detail: 'Downloads model files.',
 		},
 		{
 			name: 'GitHub',
@@ -69,9 +66,9 @@
 	<section class="flex flex-col gap-3" aria-labelledby="audio-heading">
 		<h2 id="audio-heading" class="text-xl font-semibold">Audio</h2>
 		<p class="text-muted-foreground">
-			A short clip of each candidate song is temporarily saved,
-			analyzed by a model running on this computer, and deleted right after.
-			Clips are never uploaded or kept, and no music is stored.
+			A short clip of each candidate song is temporarily saved, analyzed by a
+			model running on this computer, and deleted right after. Clips are never
+			uploaded or kept, and no music is stored.
 		</p>
 	</section>
 
@@ -95,13 +92,8 @@
 			Music can reflect what you like. Links to Apple Music, Spotify and Tidal
 			open in your browser only when you choose them, and those services then
 			apply their own policies. Read Google's
-			<a
-				class={LINK_CLASS}
-				href="https://policies.google.com/privacy"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				privacy policy</a
+			<Link href="https://policies.google.com/privacy" external>
+				privacy policy</Link
 			>
 			for the embedded player.
 		</p>
@@ -122,13 +114,8 @@
 		<p class="text-muted-foreground">
 			Changes to this page are published with new versions of the app. For
 			questions, open an issue on
-			<a
-				class={LINK_CLASS}
-				href="https://github.com/willbraun/music-recs/issues"
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				GitHub</a
+			<Link href="https://github.com/willbraun/music-recs/issues" external>
+				GitHub</Link
 			>.
 		</p>
 	</section>

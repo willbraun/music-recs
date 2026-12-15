@@ -61,6 +61,7 @@
 			<li>
 				<a
 					href="/add-profile"
+					tabindex={0}
 					class="group flex w-32 flex-col items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				>
 					<span

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Link from '#lib/components/Link.svelte'
 	import type { ModelDownload, ModelDownloadState } from '#lib/api.js'
 	import { findModelStatus } from '#lib/modelCache.svelte.js'
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
@@ -29,16 +30,15 @@
 >
 	<span class="flex min-w-0 items-center gap-1.5">
 		<span class="truncate font-medium">{name}</span>
-		<a
-			class="shrink-0 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+		<Link
+			variant="icon"
+			external
 			href={url}
-			target="_blank"
-			rel="noopener noreferrer"
 			aria-label="Open {name} on Hugging Face"
 			title="Open on Hugging Face"
 		>
 			<ExternalLinkIcon class="size-4" />
-		</a>
+		</Link>
 	</span>
 	{#if download}
 		<DownloadProgress {download} {state} {name} />

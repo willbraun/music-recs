@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Link from '#lib/components/Link.svelte'
 	import type { ModelStatus } from '#lib/api.js'
 	import DownloadProgress from '#lib/components/DownloadProgress.svelte'
 	import { Badge, type BadgeVariant } from '#lib/components/ui/badge/index.js'
@@ -60,16 +61,15 @@
 			<h2 id="model-{status.id}-name" class="truncate text-lg font-semibold">
 				{status.name}
 			</h2>
-			<a
-				class="shrink-0 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+			<Link
+				variant="icon"
+				external
 				href={status.url}
-				target="_blank"
-				rel="noopener noreferrer"
 				aria-label="Open {status.name} on Hugging Face"
 				title="Open on Hugging Face"
 			>
 				<ExternalLinkIcon class="size-4" />
-			</a>
+			</Link>
 		</div>
 		<Badge variant={badge.variant}>{badge.label}</Badge>
 	</div>
