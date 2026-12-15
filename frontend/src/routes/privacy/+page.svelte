@@ -4,7 +4,7 @@
 		{
 			name: 'YouTube Music and YouTube',
 			detail:
-				"Search queries and video IDs are used to find songs and download short clips for analysis. This type of downloading may be restricted by YouTube's Terms of Service.",
+				"YouTube search queries and video IDs are used to find songs and download short clips for analysis. YouTube's Terms of Service restrict downloading content in this way, and this feature may violate them.",
 		},
 		{
 			name: 'YouTube embedded player',
