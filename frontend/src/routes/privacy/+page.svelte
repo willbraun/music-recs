@@ -16,7 +16,7 @@
 		{
 			name: 'YouTube Music and YouTube',
 			detail:
-				'Searches for songs, downloads short clips for analysis, and loads thumbnail as cover art fallback.',
+				'Searches for songs, fetches short clips for analysis, and loads thumbnail as cover art fallback.',
 		},
 		{
 			name: 'YouTube embedded player',
