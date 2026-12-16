@@ -30,7 +30,7 @@ vi.mock('#lib/modelCache.svelte.js', async (importOriginal) => ({
 	watchModelCache: watchModelCacheMock,
 }))
 
-import { MOSS_ID, makeModelStatus, QWEN_ID } from '#lib/modelFixtures.js'
+import { makeModelStatus, MOSS_ID, QWEN_ID } from '#lib/modelFixtures.js'
 import { update } from '#lib/update.svelte.js'
 import Page from './+page.svelte'
 
@@ -41,6 +41,8 @@ beforeEach(() => {
 			{ name: 'Disk space', detail: 'At least 12 GB free.' },
 			{ name: 'Processor', detail: 'Apple Silicon' },
 		],
+		data_dir: '/data',
+		models_dir: '/models',
 	})
 	watchModelCacheMock.mockReset().mockReturnValue(() => {})
 	modelCache.items = [makeModelStatus(QWEN_ID), makeModelStatus(MOSS_ID)]
@@ -85,22 +87,6 @@ describe('about page', () => {
 			'href',
 			'/privacy'
 		)
-	})
-
-	it('lists third-party services and puts responsibility on the user', () => {
-		render(Page)
-		const section = screen.getByRole('region', { name: 'Third-party services' })
-
-		expect(
-			within(section).getByText(/not affiliated with or endorsed by any/)
-		).toBeInTheDocument()
-		expect(within(section).getByText(/may violate them/)).toBeInTheDocument()
-		expect(
-			within(section).getByText(/provided "as is", without warranty/)
-		).toBeInTheDocument()
-		expect(
-			within(section).getByRole('link', { name: 'MusicBrainz' })
-		).toHaveAttribute('href', 'https://musicbrainz.org')
 	})
 
 	it('links to the author GitHub profile', () => {

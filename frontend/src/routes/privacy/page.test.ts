@@ -1,6 +1,21 @@
 import { cleanup, render, screen, within } from '@testing-library/svelte'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from './+page.svelte'
+
+const { getSystemMock } = vi.hoisted(() => ({ getSystemMock: vi.fn() }))
+vi.mock('#lib/api.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/api.js')>()),
+	getSystem: getSystemMock,
+}))
+
+beforeEach(() => {
+	getSystemMock.mockReset().mockResolvedValue({
+		backend: 'mlx',
+		requirements: [],
+		data_dir: '/data/music-recs',
+		models_dir: '/cache/models',
+	})
+})
 
 afterEach(cleanup)
 
@@ -27,6 +42,13 @@ describe('privacy page', () => {
 		]) {
 			expect(within(section).getByText(name)).toBeInTheDocument()
 		}
+	})
+
+	it('shows where the API stores data and models', async () => {
+		render(Page)
+
+		expect(await screen.findByText('/data/music-recs')).toBeInTheDocument()
+		expect(screen.getByText('/cache/models')).toBeInTheDocument()
 	})
 
 	it('explains that audio clips are temporary', () => {

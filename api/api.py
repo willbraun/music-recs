@@ -20,7 +20,7 @@ from model_download import (begin_download, get_download, get_model_size,
                             remove_model)
 from model_registry import (ModelSpec, find_model_spec, get_backend,
                             get_model_specs, get_requirements)
-from paths import IS_FROZEN, get_frontend_dir, get_log_path, get_port
+from paths import IS_FROZEN, get_data_dir, get_frontend_dir, get_log_path, get_port
 from pipeline import NO_TASTE_MESSAGE, download_missing_models, run
 from pydantic import (BaseModel, Field, StringConstraints, field_validator,
                       model_validator)
@@ -351,8 +351,16 @@ def list_models(request: Request) -> dict:
 
 @app.get("/api/system")
 def get_system() -> dict:
-    # What this machine runs the models with and needs, so the About page shows the backend's own requirements.
-    return {"backend": get_backend(), "requirements": get_requirements()}
+    # What this machine runs the models with and needs, and where its data lives, so the UI shows the backend's own values.
+    # Deferred so importing the API does not load huggingface_hub.
+    from huggingface_hub.constants import HF_HUB_CACHE
+
+    return {
+        "backend": get_backend(),
+        "requirements": get_requirements(),
+        "data_dir": str(get_data_dir()),
+        "models_dir": str(HF_HUB_CACHE),
+    }
 
 
 @app.post("/api/models/{model_id:path}/download", status_code=202)

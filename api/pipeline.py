@@ -168,6 +168,8 @@ def run(profile_id: int, count: int, exploration: int, appdb: AppDb) -> Iterator
     # Shared across rounds so a later round never repeats a query or an artist.
     used_queries: dict[str, str] = {}
     seen_artists: set[str] = set()
+    
+    # Songs downloaded into the temporary directory are automatically cleaned up after analysis.
     with tempfile.TemporaryDirectory(prefix="music-recs-") as workdir:
         for _ in range(MAX_ROUNDS):
             # 4. Generate the search queries, one per candidate song at most, split across tiers by `exploration`.

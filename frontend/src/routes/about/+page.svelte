@@ -28,7 +28,7 @@
 	const STEPS = [
 		'Your taste profile describes the genres and artists you like and dislike.',
 		'A language model turns that taste into search queries, unless you search for something yourself.',
-		'The queries are searched on YouTube Music, and a short clip is temporarily downloaded from the middle of each studio song. The clip is deleted right after analysis.',
+		'The queries are searched on YouTube Music, and a short clip is fetched from the middle of each song. The clip is deleted right after analysis.',
 		'An audio model listens to each clip and decides whether you would like it, with a confidence score.',
 		'Songs you would like are recommended, and album artwork is looked up for each one.',
 	]
@@ -158,18 +158,7 @@
 			them, and all trademarks belong to their owners.
 		</p>
 		<p class="text-muted-foreground">
-			These services have their own terms. YouTube's Terms of Service restrict
-			downloading content in this way, and this feature may violate them. The
-			software is provided "as is", without warranty.
-		</p>
-		<p class="text-muted-foreground">
-			Artist and album data come from
-			<Link href="https://musicbrainz.org" external>MusicBrainz</Link>
-			and
-			<Link href="https://coverartarchive.org" external>
-				Cover Art Archive</Link
-			>. See the
-			<Link href="/privacy">privacy page</Link> for what is sent to each service.
+			See the <Link href="/privacy">privacy page</Link> for more information.
 		</p>
 	</section>
 </main>

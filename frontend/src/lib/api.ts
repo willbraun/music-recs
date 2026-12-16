@@ -269,6 +269,8 @@ export interface SystemRequirement {
 export interface SystemInfo {
 	backend: 'mlx' | 'gguf'
 	requirements: SystemRequirement[]
+	data_dir: string
+	models_dir: string
 }
 
 export async function getSystem(): Promise<SystemInfo> {

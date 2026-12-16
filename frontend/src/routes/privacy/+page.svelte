@@ -1,10 +1,22 @@
 <script lang="ts">
 	import Link from '#lib/components/Link.svelte'
+	import { getSystem, type SystemInfo } from '#lib/api.js'
+	import { onMount } from 'svelte'
+
+	// The API reports where it stores data, since the folder differs by platform.
+	let system = $state<SystemInfo | null>(null)
+
+	onMount(() => {
+		getSystem()
+			.then((info) => (system = info))
+			.catch(() => (system = null))
+	})
+
 	const SERVICES = [
 		{
 			name: 'YouTube Music and YouTube',
 			detail:
-				"YouTube search queries and video IDs are used to find songs and download short clips for analysis. YouTube's Terms of Service restrict downloading content in this way, and this feature may violate them.",
+				'Searches for songs, downloads short clips for analysis, and loads thumbnail as cover art fallback.',
 		},
 		{
 			name: 'YouTube embedded player',
@@ -13,16 +25,15 @@
 		},
 		{
 			name: 'MusicBrainz and Cover Art Archive',
-			detail:
-				'Artist, title and album names, to look up album details and artwork.',
+			detail: 'Looks up artist, title, album details, and artwork.',
 		},
 		{
 			name: 'Hugging Face',
-			detail: 'Downloads model files.',
+			detail: 'Downloads model files and checks their size.',
 		},
 		{
 			name: 'GitHub',
-			detail: 'A request for the latest release, to check for updates.',
+			detail: 'Checks for new releases of the app.',
 		},
 	]
 
@@ -32,6 +43,8 @@
 		'Songs: the songs analyzed for each profile, the verdict and confidence score, and the search query that found them.',
 		'Settings.',
 	]
+
+	const codeStyle = 'rounded bg-muted px-1 py-0.5 font-mono'
 </script>
 
 <svelte:head>
@@ -57,9 +70,16 @@
 			{/each}
 		</ul>
 		<p class="text-muted-foreground">
-			All of it is kept in a local database file named app.db in the app's data
-			folder. Delete that file to remove it. Downloaded models are cached
-			separately and can be removed from the Models page.
+			All of it is kept in a local database file named <code class={codeStyle}
+				>app.db</code
+			>
+			in the app's data folder{#if system}: <code
+					class={codeStyle + ' break-all'}>{system.data_dir}</code
+				>{/if}. Delete that file to remove it. Downloaded models are cached
+			separately{#if system}
+				{' '}in
+				<code class={codeStyle + ' break-all'}>{system.models_dir}</code>{/if}
+			and can be removed from the Models page.
 		</p>
 	</section>
 
@@ -79,14 +99,24 @@
 			address. Each one handles that data under its own terms and privacy
 			policy.
 		</p>
-		<dl class="flex flex-col divide-y rounded-lg border text-sm">
-			{#each SERVICES as service (service.name)}
-				<div class="flex flex-col gap-1 p-4 sm:flex-row sm:gap-6">
-					<dt class="w-48 shrink-0 font-medium">{service.name}</dt>
-					<dd class="text-muted-foreground">{service.detail}</dd>
-				</div>
-			{/each}
-		</dl>
+		<div class="overflow-hidden rounded-lg border">
+			<table class="w-full text-left text-sm">
+				<thead class="border-b bg-muted/50">
+					<tr>
+						<th scope="col" class="w-48 p-4 font-medium sm:w-64">Service</th>
+						<th scope="col" class="p-4 font-medium">How Music Recs uses it</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y">
+					{#each SERVICES as service (service.name)}
+						<tr class="align-top">
+							<th scope="row" class="p-4 font-medium">{service.name}</th>
+							<td class="p-4 text-muted-foreground">{service.detail}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 		<p class="text-muted-foreground">
 			Search queries are generated from your taste, so a query sent to YouTube
 			Music can reflect what you like. Links to Apple Music, Spotify and Tidal

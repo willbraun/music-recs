@@ -10,15 +10,15 @@ Music Recs is a desktop app that recommends songs based on your musical taste. I
 
 ## Requirements
 
-|                          | macOS                                                                                     | Windows                                                                                                                                                          |
-| ------------------------ | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Operating system**     | macOS 14 or later                                                                         | Windows 10 or 11 (64-bit)                                                                                                                                        |
-| **Processor / graphics** | Apple Silicon (M1 or newer). Intel Macs are not supported.                                | A Vulkan-capable GPU from NVIDIA, AMD or Intel. Without one, analysis is far too slow to use.                                                                    |
-| **Memory**               | 16 GB or more of unified memory. Peak usage is around 9 GB while a song clip is analyzed. | 16 GB or more of RAM. Peak usage is around 11 GB while a song clip is analyzed. Layers that fit in graphics memory run on the GPU and the rest on the processor. |
-| **Disk space**           | At least 12 GB free for the two models                                                    | At least 16 GB free for the two models                                                                                                                           |
+|                          | macOS                                                      | Windows                                                                                       |
+| ------------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Operating system**     | macOS 14 or later                                          | Windows 10 or 11 (64-bit)                                                                     |
+| **Processor / graphics** | Apple Silicon (M1 or newer). Intel Macs are not supported. | A Vulkan-capable GPU from NVIDIA, AMD or Intel. Without one, analysis is far too slow to use. |
+| **Memory**               | 16 GB or more of unified memory.                           | 16 GB or more of RAM. More graphics memory makes analysis faster.                             |
+| **Disk space**           | At least 12 GB free for the two models                     | At least 16 GB free for the two models                                                        |
 
 - **Models:** stored in the Hugging Face cache.
-- **Internet:** needed to download the models, search and fetch audio from YouTube Music, look up artwork from MusicBrainz and the Cover Art Archive, and check GitHub for new releases.
+- **Internet:** needed to download the models, find songs on YouTube, look up artwork, and check for new releases.
 
 ## Installation
 
@@ -28,13 +28,13 @@ Download the latest version from the [Releases page](https://github.com/willbrau
 
 1. Download **Music-Recs-X.Y.Z-macos-aarch64.dmg**.
 2. Open the `.dmg` file and drag **Music Recs** into your Applications folder.
-3. Open Music Recs. The first launch can take a while, because the app sets up its database and loads its audio libraries.
+3. Open Music Recs.
 
 **Windows**
 
-1. Download the Windows installer (`.exe`) and run it.
+1. Download **Music-Recs-X.Y.Z-windows-x64-setup.exe** and run it.
 2. The installer is not code-signed yet, so Windows SmartScreen may warn you. Choose **More info**, then **Run anyway**.
-3. Open Music Recs. The first launch can take a while.
+3. Open Music Recs.
 
 ## Models
 
@@ -50,16 +50,16 @@ You can start the download from the **Models** page, or from the taste modal the
 ## How to use Music Recs
 
 1. **Create a profile.** On first launch, pick an emoji and a name. Each profile has its own taste and recommendations, so several people can share the app. Switch profiles from the menu at the right of the header.
-2. **Download the models** from the **Models** page or from the taste modal that appears on first launch. This can take a while.
-3. **Enter your taste.** On first launch, the taste modal asks what music you like. Add genres and artists you like and don't like, and any other notes. You can change it later on the **Taste** page. You may enter your taste while the models download in the background.
+2. **Download the models** from the **Models** page or the taste modal. This can take a while.
+3. **Enter your taste.** Add genres and artists you like and don't like, and any other notes. You can change it later on the **Taste** page, and enter it while the models download.
 4. **Find new music.** On the **Discover** page, choose how many songs to find (1 to 50) and set the exploration level, then press **Find new music**.
    - **Familiar** stays close to your taste. **Adventurous** looks for genres and artists adjacent to your taste that you may still like.
-   - The app generates search queries from your taste, searches YouTube Music, takes a short clip from each candidate song, and uses the audio model to decide whether you would like it.
+   - The app finds songs online and uses the audio model to pick ones you'd likely enjoy.
 5. **Listen.** Recommended songs appear on the page. Play them one at a time, or use **Play All**.
 6. **Open songs in your music service.** Each song has links to open it in YouTube, Apple Music, Spotify, or Tidal. The Apple Music, Spotify, and Tidal links open a web search for the song, so you can find and save it in those services.
 7. **Come back later.** The **Songs** page lists the songs you've been recommended before. Run **Find new music** again whenever you want a fresh batch.
 
-Your taste and the song recommendations are stored locally on your computer. Short audio clips are downloaded temporarily for analysis and then deleted. Songs are streamed through YouTube, so no music is saved on your computer.
+Your taste and recommendations are stored locally on your computer. Songs are streamed through YouTube, so no music is saved.
 
 ## Building from source
 
@@ -74,9 +74,3 @@ Issues are welcome. For larger changes, please open an issue first to discuss it
 Music Recs is released under the [MIT License](LICENSE). The two models are licensed separately under Apache 2.0 and are downloaded from Hugging Face, not bundled with the app.
 
 The app searches YouTube Music and looks up artwork from MusicBrainz and the Cover Art Archive. Use of those services is subject to their own terms.
-
-## Third-party services and responsibility
-
-Music Recs is not affiliated with or endorsed by YouTube, Google, MusicBrainz, Hugging Face, or any other service it uses. It temporarily downloads short audio clips from YouTube for on-device analysis, which are deleted right after. YouTube's Terms of Service restrict downloading content this way, so this feature may violate them. The software is provided "as is", without warranty. See the in-app Privacy page for information about what is sent to each service.
-
-Music Recs is built on open-source software, including [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [FastAPI](https://fastapi.tiangolo.com), [SvelteKit](https://svelte.dev) and [Tauri](https://tauri.app).

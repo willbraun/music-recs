@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import model_registry
 import pytest
 from appdb import AppDb
+from paths import DATA_DIR_ENV
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from model_download import begin_download, fail_download
@@ -492,6 +493,15 @@ def test_get_system_reports_the_backend_and_its_requirements(client: TestClient,
 
     assert body["backend"] == "gguf"
     assert {"name": "Operating system", "detail": "Windows 10 or 11 (64-bit)"} in body["requirements"]
+
+
+def test_get_system_reports_where_data_and_models_are_stored(client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv(DATA_DIR_ENV, str(tmp_path))
+
+    body = client.get("/api/system").json()
+
+    assert body["data_dir"] == str(tmp_path)
+    assert body["models_dir"]
 
 
 def test_list_models_does_not_report_a_model_as_downloaded_while_it_downloads(client: TestClient, models: SimpleNamespace) -> None:
