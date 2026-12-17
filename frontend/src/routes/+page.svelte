@@ -32,16 +32,24 @@
 	import PlusIcon from '@lucide/svelte/icons/plus'
 	import SettingsIcon from '@lucide/svelte/icons/settings'
 	import SparklesIcon from '@lucide/svelte/icons/sparkles'
+	import {
+		loadYoutubeNotice,
+		youtubeNotice,
+	} from '#lib/youtubeNotice.svelte.js'
 	import { onMount } from 'svelte'
 	import LoadingSongCard from '../lib/components/LoadingSongCard.svelte'
 	import ModelDownload from '../lib/components/ModelDownload.svelte'
 	import SongCard from '../lib/components/SongCard.svelte'
-	import TasteModal from './TasteModal.svelte'
+	import TasteModal from '../lib/components/TasteModal.svelte'
+	import YoutubeNoticeModal from '../lib/components/YoutubeNoticeModal.svelte'
 
 	const REVEAL_CLASS =
 		'animate-in fade-in slide-in-from-bottom-4 duration-500 motion-reduce:animate-none'
 
 	let isTasteModalOpen = $state(false)
+	let isNoticeOpen = $state(false)
+	// Runs once the YouTube notice is acknowledged.
+	let afterNotice: (() => void) | null = null
 	// Set when Discover opens with no taste and no models, to follow the first-run flow until the first run.
 	let isFirstRun = $state(false)
 
@@ -75,6 +83,7 @@
 	const gridRevealClass = wasGridVisible ? '' : REVEAL_CLASS
 
 	onMount(watchModelCache)
+	onMount(() => void loadYoutubeNotice())
 
 	$effect(() => {
 		if (
@@ -97,11 +106,27 @@
 		playSong(songs[0], songs, RUN_QUEUE_ORIGIN)
 	}
 
+	async function runAfterNotice(action: () => void) {
+		await loadYoutubeNotice()
+		if (youtubeNotice.isAcknowledged) return action()
+		afterNotice = action
+		isNoticeOpen = true
+	}
+
+	// The taste modal only needs the notice when it offers the model downloads.
+	function openTasteModal() {
+		const open = () => (isTasteModalOpen = true)
+		if (areModelsDownloaded()) open()
+		else void runAfterNotice(open)
+	}
+
 	function submitRun(event: SubmitEvent) {
 		event.preventDefault()
 		if (isRunActive || isDownloading || profileSettingsLoad.isLoading) return
-		isFirstRun = false
-		void startNewRun(discoverSettings.count, discoverSettings.exploration)
+		void runAfterNotice(() => {
+			isFirstRun = false
+			void startNewRun(discoverSettings.count, discoverSettings.exploration)
+		})
 	}
 </script>
 
@@ -130,12 +155,7 @@
 				>
 			</div>
 		{:else if taste.status === 'none'}
-			<Button
-				type="button"
-				size="lg"
-				tabindex={0}
-				onclick={() => (isTasteModalOpen = true)}
-			>
+			<Button type="button" size="lg" tabindex={0} onclick={openTasteModal}>
 				<MusicIcon />
 				What music do you like?
 			</Button>
@@ -317,3 +337,7 @@
 </main>
 
 <TasteModal bind:open={isTasteModalOpen} />
+<YoutubeNoticeModal
+	bind:open={isNoticeOpen}
+	onContinue={() => afterNotice?.()}
+/>

@@ -295,6 +295,17 @@ def save_profile_settings(body: ProfileSettingsRequest, request: Request, profil
     )
 
 
+@app.get("/api/youtube-notice")
+def get_youtube_notice(request: Request) -> dict:
+    # App-wide: shared by every profile.
+    return {"acknowledged_at": request.app.state.appdb.get_youtube_notice_acknowledged_at()}
+
+
+@app.post("/api/youtube-notice")
+def acknowledge_youtube_notice(request: Request) -> dict:
+    return {"acknowledged_at": request.app.state.appdb.acknowledge_youtube_notice()}
+
+
 def _serialize_taste(taste: Taste) -> dict:
     return {"profile": taste.profile.model_dump(), "text": taste.text, "updated_at": taste.updated_at}
 

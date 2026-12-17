@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from pathlib import Path
 
 from db import connect
@@ -72,6 +73,20 @@ class AppDb:
             )
             row = conn.execute("SELECT updated_at FROM taste WHERE profile_id = ?", (profile_id,)).fetchone()
         return Taste(profile, row["updated_at"])
+
+    def get_youtube_notice_acknowledged_at(self) -> str | None:
+        with connect(self._path) as conn:
+            row = conn.execute("SELECT youtube_notice_acknowledged_at FROM app_notices WHERE id = 1").fetchone()
+        return None if row is None else row["youtube_notice_acknowledged_at"]
+
+    def acknowledge_youtube_notice(self) -> str:
+        """Keeps the first acknowledgement time; acknowledging again changes nothing."""
+        with connect(self._path) as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO app_notices (id, youtube_notice_acknowledged_at) VALUES (1, ?)",
+                (datetime.now(timezone.utc).isoformat(),),
+            )
+        return self.get_youtube_notice_acknowledged_at()
 
     def get_settings(self, profile_id: int) -> dict:
         # Each is None until saved; the frontend owns the defaults (Discover) or follows the OS (theme).

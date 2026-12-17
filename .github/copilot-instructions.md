@@ -102,6 +102,14 @@ when adding 3rd party APIs, Add YouTube API docs for reference also. Also please
 - Preserve existing functionality unless a change is explicitly requested.
 - Use sentence-case for button labels, headings, and other UI text. For example, 'Save taste', 'Edit profile', 'Find new music'.
 
+## Accessibility
+
+- Ensure all interactive elements are accessible via keyboard navigation like tabbing and arrow keys.
+- Provide appropriate ARIA roles and labels for screen readers.
+- Maintain sufficient color contrast for text and interactive elements.
+- Avoid relying solely on color to convey information.
+- Test accessibility features regularly to ensure compliance with standards.
+
 ## Code Quality
 
 - Use TypeScript types for application data, component props, and API responses.
@@ -130,6 +138,7 @@ when adding 3rd party APIs, Add YouTube API docs for reference also. Also please
 
 - Read the code that owns a behavior before changing it, including its comments and tests.
 - If a task is too large, break it into small, independently verifiable steps.
+- Prefer reading and understanding the existing code over relying solely on documentation or assumptions.
 - If implementation reveals missing requirements, document the ambiguity and propose a resolution.
 - When behavior, a contract, or a rule changes, update the nearby comments and tests in the same change so they do not go stale.
 - Comments state only what the code cannot show, such as rationale, constraints, and contracts. Keep them to one short line.

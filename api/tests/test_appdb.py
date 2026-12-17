@@ -171,3 +171,14 @@ def test_get_recommended_artist_counts_groups_lead_artists_and_ignores_rejected_
 
     assert db.get_recommended_artist_counts(PROFILE_ID, 100) == {"flume": 2, "Muse": 1}
     assert db.get_recommended_artist_counts(PROFILE_ID, 2) == {"Muse": 1, "flume": 1}
+
+
+def test_youtube_notice_acknowledgement_is_app_wide_and_keeps_the_first_time(tmp_path: Path) -> None:
+    db = AppDb(tmp_path / "app.db")
+    assert db.get_youtube_notice_acknowledged_at() is None
+
+    first = db.acknowledge_youtube_notice()
+
+    assert first is not None
+    assert db.acknowledge_youtube_notice() == first
+    assert AppDb(tmp_path / "app.db").get_youtube_notice_acknowledged_at() == first

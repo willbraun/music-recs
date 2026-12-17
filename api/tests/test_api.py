@@ -614,3 +614,11 @@ def test_spa_serves_files_and_falls_back_to_the_shell_for_client_routes(spa_clie
 
 def test_spa_keeps_unknown_api_paths_as_404(spa_client: TestClient) -> None:
     assert spa_client.get("/api/nope").status_code == 404
+
+
+def test_youtube_notice_is_unacknowledged_until_posted(client: TestClient) -> None:
+    assert client.get("/api/youtube-notice").json() == {"acknowledged_at": None}
+    posted = client.post("/api/youtube-notice")
+    assert posted.status_code == 200
+    assert posted.json()["acknowledged_at"] is not None
+    assert client.get("/api/youtube-notice").json() == posted.json()

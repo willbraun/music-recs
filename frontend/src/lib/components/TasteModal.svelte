@@ -13,7 +13,7 @@
 	} from '#lib/modelCache.svelte.js'
 	import { requestLeave, tasteDraft } from '#lib/tasteDraft.svelte.js'
 	import DownloadIcon from '@lucide/svelte/icons/download'
-	import TasteForm from './taste/TasteForm.svelte'
+	import TasteForm from '../../routes/taste/TasteForm.svelte'
 
 	let { open = $bindable(false) }: { open?: boolean } = $props()
 

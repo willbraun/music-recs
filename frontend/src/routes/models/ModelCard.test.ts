@@ -1,6 +1,12 @@
 import type { ModelStatus } from '#lib/api.js'
 import { MOSS_ID, makeModelStatus } from '#lib/modelFixtures.js'
-import { cleanup, render, screen, within } from '@testing-library/svelte'
+import {
+	cleanup,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ModelCard from './ModelCard.svelte'
@@ -202,7 +208,10 @@ describe('ModelCard', () => {
 			)
 
 			expect(onRemove).toHaveBeenCalledOnce()
-			expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+			// The dialog leaves the DOM after its close animation.
+			await waitFor(() =>
+				expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+			)
 		})
 
 		it('keeps the model when the confirmation is cancelled', async () => {
@@ -220,7 +229,10 @@ describe('ModelCard', () => {
 			)
 
 			expect(onRemove).not.toHaveBeenCalled()
-			expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+			// The dialog leaves the DOM after its close animation.
+			await waitFor(() =>
+				expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+			)
 		})
 
 		it('disables Remove and names the running job while busy', () => {

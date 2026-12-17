@@ -261,6 +261,25 @@ export async function listModels(): Promise<ModelList> {
 	return response.json()
 }
 
+// App-wide, not per profile.
+export async function getYoutubeNotice(): Promise<{
+	acknowledged_at: string | null
+}> {
+	const response = await fetch('/api/youtube-notice')
+	if (!response.ok)
+		throw new ApiError(await readErrorMessage(response), response.status)
+	return response.json()
+}
+
+export async function acknowledgeYoutubeNotice(): Promise<{
+	acknowledged_at: string
+}> {
+	const response = await fetch('/api/youtube-notice', { method: 'POST' })
+	if (!response.ok)
+		throw new ApiError(await readErrorMessage(response), response.status)
+	return response.json()
+}
+
 export interface SystemRequirement {
 	name: string
 	detail: string

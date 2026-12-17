@@ -34,7 +34,8 @@ describe('privacy page', () => {
 		const section = screen.getByRole('region', { name: 'Network requests' })
 
 		for (const name of [
-			'YouTube Music and YouTube',
+			'YouTube',
+			'YouTube Music',
 			'YouTube embedded player',
 			'MusicBrainz and Cover Art Archive',
 			'Hugging Face',

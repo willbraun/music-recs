@@ -1,4 +1,5 @@
 import type { ModelStatus, Taste } from '#lib/api.js'
+import { loadYoutubeNotice, youtubeNotice } from '#lib/youtubeNotice.svelte.js'
 import {
 	cleanup,
 	fireEvent,
@@ -19,6 +20,8 @@ const {
 	getTasteMock,
 	saveTasteMock,
 	saveProfileSettingsMock,
+	getYoutubeNoticeMock,
+	acknowledgeYoutubeNoticeMock,
 } = vi.hoisted(() => ({
 	cancelCurrentRunMock: vi.fn(),
 	startNewRunMock: vi.fn(),
@@ -28,6 +31,8 @@ const {
 	getTasteMock: vi.fn(),
 	saveTasteMock: vi.fn(),
 	saveProfileSettingsMock: vi.fn(),
+	getYoutubeNoticeMock: vi.fn(),
+	acknowledgeYoutubeNoticeMock: vi.fn(),
 }))
 
 vi.mock('#lib/api.js', async (importOriginal) => ({
@@ -35,6 +40,8 @@ vi.mock('#lib/api.js', async (importOriginal) => ({
 	getTaste: getTasteMock,
 	saveTaste: saveTasteMock,
 	saveProfileSettings: saveProfileSettingsMock,
+	getYoutubeNotice: getYoutubeNoticeMock,
+	acknowledgeYoutubeNotice: acknowledgeYoutubeNoticeMock,
 }))
 
 vi.mock('#lib/modelCache.svelte.js', async (importOriginal) => ({
@@ -62,12 +69,12 @@ vi.mock('#lib/run.svelte.js', () => ({
 	RUN_QUEUE_ORIGIN: 'run',
 }))
 
+import { modelCache } from '#lib/modelCache.svelte.js'
+import { makeModelStatus } from '#lib/modelFixtures.js'
 import {
 	profileSettingsLoad,
 	resetProfileSettings,
 } from '#lib/profileSettings.svelte.js'
-import { modelCache } from '#lib/modelCache.svelte.js'
-import { makeModelStatus } from '#lib/modelFixtures.js'
 import { run } from '#lib/run.svelte.js'
 import { clearTaste, saveTasteResult, taste } from '#lib/taste.svelte.js'
 import Page from './+page.svelte'
@@ -105,7 +112,7 @@ function makeActiveDownload(
 	}
 }
 
-beforeEach(() => {
+beforeEach(async () => {
 	resetProfileSettings()
 	run.phase = 'idle'
 	run.status = ''
@@ -116,6 +123,13 @@ beforeEach(() => {
 	getTasteMock.mockReset()
 	saveTasteMock.mockReset()
 	saveProfileSettingsMock.mockReset().mockResolvedValue({})
+	getYoutubeNoticeMock.mockReset().mockResolvedValue({ acknowledged_at: 'now' })
+	acknowledgeYoutubeNoticeMock
+		.mockReset()
+		.mockResolvedValue({ acknowledged_at: 'now' })
+	// Loaded once so a later load cannot overwrite what a test sets.
+	await loadYoutubeNotice()
+	youtubeNotice.isAcknowledged = true
 	watchModelCacheMock.mockReset().mockReturnValue(() => {})
 	saveTasteResult(savedTaste)
 	modelCache.status = 'ready'
@@ -631,5 +645,94 @@ describe('first-run taste flow', () => {
 		expect(
 			screen.queryByText('Your taste is saved. Models are still downloading...')
 		).not.toBeInTheDocument()
+	})
+})
+
+describe('YouTube content notice on the "Find new music" button', () => {
+	async function clickFindNewMusic() {
+		render(Page)
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Find new music' })
+		)
+	}
+
+	it('asks before the first run and runs only after Continue', async () => {
+		youtubeNotice.isAcknowledged = false
+		await clickFindNewMusic()
+
+		const dialog = await screen.findByRole('dialog')
+		expect(startNewRunMock).not.toHaveBeenCalled()
+		const continueButton = within(dialog).getByRole('button', {
+			name: 'Continue',
+		})
+		expect(continueButton).toHaveAttribute('aria-disabled', 'true')
+
+		await userEvent.click(within(dialog).getByLabelText('I understand'))
+		await userEvent.click(continueButton)
+
+		await waitFor(() => expect(startNewRunMock).toHaveBeenCalled())
+		expect(acknowledgeYoutubeNoticeMock).toHaveBeenCalledOnce()
+	})
+
+	it.each([
+		['downloaded', [true, true]],
+		['missing', [false, false]],
+	])('shows the notice with the models %s', async (_state, downloaded) => {
+		modelCache.items = [
+			makeModel('org/first', { downloaded: downloaded[0] }),
+			makeModel('org/second', { downloaded: downloaded[1] }),
+		]
+		youtubeNotice.isAcknowledged = false
+		await clickFindNewMusic()
+
+		expect(await screen.findByText('YouTube content notice')).toBeVisible()
+		expect(startNewRunMock).not.toHaveBeenCalled()
+	})
+
+	it('does nothing on Cancel and does not save', async () => {
+		youtubeNotice.isAcknowledged = false
+		await clickFindNewMusic()
+
+		const dialog = await screen.findByRole('dialog')
+		await userEvent.click(
+			within(dialog).getByRole('button', { name: 'Cancel' })
+		)
+
+		expect(startNewRunMock).not.toHaveBeenCalled()
+		expect(acknowledgeYoutubeNoticeMock).not.toHaveBeenCalled()
+	})
+
+	it('skips the notice once acknowledged', async () => {
+		await clickFindNewMusic()
+
+		await waitFor(() => expect(startNewRunMock).toHaveBeenCalled())
+		expect(screen.queryByRole('dialog')).toBeNull()
+	})
+})
+
+describe('YouTube content notice on the "What music do you like?" button', () => {
+	it('shows the notice, not the taste modal, when models are missing', async () => {
+		clearTaste()
+		modelCache.items = [makeModel('org/first'), makeModel('org/second')]
+		youtubeNotice.isAcknowledged = false
+		render(Page)
+		await userEvent.click(
+			screen.getByRole('button', { name: 'What music do you like?' })
+		)
+
+		expect(await screen.findByText('YouTube content notice')).toBeVisible()
+		expect(screen.queryByText('Models to download')).toBeNull()
+	})
+
+	it('skips the notice when the models are downloaded', async () => {
+		clearTaste()
+		youtubeNotice.isAcknowledged = false
+		render(Page)
+		await userEvent.click(
+			screen.getByRole('button', { name: 'What music do you like?' })
+		)
+
+		expect(await screen.findByRole('dialog')).toBeInTheDocument()
+		expect(screen.queryByText('YouTube content notice')).toBeNull()
 	})
 })
