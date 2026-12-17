@@ -74,3 +74,11 @@ Issues are welcome. For larger changes, please open an issue first to discuss it
 Music Recs is released under the [MIT License](LICENSE). The two models are licensed separately under Apache 2.0 and are downloaded from Hugging Face, not bundled with the app.
 
 The app searches YouTube Music and looks up artwork from MusicBrainz and the Cover Art Archive. Use of those services is subject to their own terms.
+
+### YouTube Content Notice
+
+This app temporarily downloads short audio clips from YouTube for analysis. YouTube's Terms of Service may restrict downloading or otherwise accessing YouTube content outside of features provided by YouTube.
+
+If you use this feature, you are responsible for ensuring that your use complies with applicable terms and laws.
+
+[YouTube Terms of Service](https://www.youtube.com/static?template=terms)

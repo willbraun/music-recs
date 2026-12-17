@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Link from '#lib/components/Link.svelte'
 	import { getSystem, type SystemInfo } from '#lib/api.js'
-	import { onMount } from 'svelte'
+	import { onMount, type Snippet } from 'svelte'
 
 	// The API reports where it stores data, since the folder differs by platform.
 	let system = $state<SystemInfo | null>(null)
@@ -12,11 +12,22 @@
 			.catch(() => (system = null))
 	})
 
-	const SERVICES = [
+	const SERVICES: { name: string; detail: string | Snippet }[] = [
 		{
-			name: 'YouTube Music and YouTube',
-			detail:
-				'Searches for songs, fetches short clips for analysis, and loads thumbnail as cover art fallback.',
+			name: 'GitHub',
+			detail: 'Checks for new releases of the app.',
+		},
+		{
+			name: 'Hugging Face',
+			detail: 'Downloads model files and checks their size.',
+		},
+		{
+			name: 'MusicBrainz and Cover Art Archive',
+			detail: 'Looks up artist, title, album details, and artwork.',
+		},
+		{
+			name: 'YouTube',
+			detail: youtubeDetail,
 		},
 		{
 			name: 'YouTube embedded player',
@@ -24,16 +35,8 @@
 				"Loads Google's embedded YouTube player to play the song. Google may set cookies and collect data under its own privacy policy.",
 		},
 		{
-			name: 'MusicBrainz and Cover Art Archive',
-			detail: 'Looks up artist, title, album details, and artwork.',
-		},
-		{
-			name: 'Hugging Face',
-			detail: 'Downloads model files and checks their size.',
-		},
-		{
-			name: 'GitHub',
-			detail: 'Checks for new releases of the app.',
+			name: 'YouTube Music',
+			detail: 'Searches for songs.',
 		},
 	]
 
@@ -46,6 +49,14 @@
 
 	const codeStyle = 'rounded bg-muted px-1 py-0.5 font-mono'
 </script>
+
+{#snippet youtubeDetail()}
+	Fetches short clips for analysis and loads thumbnails as cover art fallback.
+	See the
+	<Link href="https://www.youtube.com/static?template=terms" external>
+		YouTube terms of service</Link
+	>.
+{/snippet}
 
 <svelte:head>
 	<title>Privacy</title>
@@ -111,7 +122,9 @@
 					{#each SERVICES as service (service.name)}
 						<tr class="align-top">
 							<th scope="row" class="p-4 font-medium">{service.name}</th>
-							<td class="p-4 text-muted-foreground">{service.detail}</td>
+							<td class="p-4 text-muted-foreground"
+								>{#if typeof service.detail === 'string'}{service.detail}{:else}{@render service.detail()}{/if}</td
+							>
 						</tr>
 					{/each}
 				</tbody>
