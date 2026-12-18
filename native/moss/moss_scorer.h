@@ -14,11 +14,14 @@
 #define MOSS_ERROR_NO_GPU 2
 // moss_load was told to require a GPU, and the models do not fit in its free memory.
 #define MOSS_ERROR_GPU_MEMORY 3
+// moss_load could not fit the models anywhere, including system memory on the CPU.
+#define MOSS_ERROR_MEMORY 4
 
 // Loads the language model and the audio tower onto the best device ggml finds.
 // Placement, best first: both on the GPU; the audio tower on the CPU with the language model on the GPU (when the
 // GPU is short on memory); both on the CPU. With require_gpu set, the CPU-only placement is not allowed, and a
 // machine without a usable GPU gets MOSS_ERROR_NO_GPU, or MOSS_ERROR_GPU_MEMORY when the language model alone does not fit.
+// Without it, MOSS_ERROR_MEMORY means even the CPU placement could not allocate.
 // Calling it twice without unloading is an error.
 MOSS_API int moss_load(const char * lm_path, const char * aud_path, int require_gpu);
 

@@ -19,7 +19,9 @@ class FakeFunction:
 
 
 class FakeCDLL:
-    def __init__(self, load_code: int = 0, score_code: int = 0, probability: float = 0.25, has_gpu: int = 1) -> None:
+    def __init__(
+        self, load_code: int = 0, score_code: int = 0, probability: float = 0.25, has_gpu: int = 1, is_on_gpu: int = 1
+    ) -> None:
         def score(_audio, _question, out) -> int:
             out._obj.value = probability
             return score_code
@@ -30,6 +32,7 @@ class FakeCDLL:
         self.moss_backend_name = FakeFunction(lambda: b"Vulkan0")
         self.moss_encoder_backend_name = FakeFunction(lambda: b"CPU")
         self.moss_gpu_available = FakeFunction(lambda: has_gpu)
+        self.moss_backend_is_gpu = FakeFunction(lambda: is_on_gpu)
         self.moss_unload = FakeFunction(lambda: None)
 
 
@@ -73,10 +76,18 @@ def test_load_reports_too_little_gpu_memory_with_the_native_detail(monkeypatch: 
         library.load("lm", "aud", require_gpu=True)
 
 
+def test_load_reports_too_little_system_memory_without_blaming_the_gpu(monkeypatch: pytest.MonkeyPatch, library_file: Path) -> None:
+    library, _ = make_library(monkeypatch, library_file, load_code=moss_library.MOSS_ERROR_MEMORY)
+
+    with pytest.raises(moss_library.MossMemoryError, match=r"RAM.*native failure"):
+        library.load("lm", "aud", require_gpu=False)
+
+
 def test_gpu_availability_and_placement_come_from_the_library(monkeypatch: pytest.MonkeyPatch, library_file: Path) -> None:
-    library, _ = make_library(monkeypatch, library_file, has_gpu=0)
+    library, _ = make_library(monkeypatch, library_file, has_gpu=0, is_on_gpu=0)
 
     assert library.is_gpu_available() is False
+    assert library.is_language_model_on_gpu() is False
     assert library.describe_placement() == "language model on Vulkan0, audio encoder on CPU"
 
 

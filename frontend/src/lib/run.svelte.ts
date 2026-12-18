@@ -36,6 +36,7 @@ export interface RunState {
 	recommended: number
 	cards: RunCard[]
 	error: string | null
+	warning: string | null
 }
 
 // Kept in sessionStorage so a reload can reattach; the server replays every event for a known run id.
@@ -49,6 +50,7 @@ function createInitialState(): RunState {
 		recommended: 0,
 		cards: [],
 		error: null,
+		warning: null,
 	}
 }
 
@@ -109,6 +111,9 @@ export function handleRunEvent(event: RunEvent) {
 		case 'started':
 			run.count = event.count
 			run.status = 'Reading your taste...'
+			break
+		case 'warning':
+			run.warning = event.message
 			break
 		case 'queries':
 			run.status = 'Searching...'

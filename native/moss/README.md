@@ -30,9 +30,9 @@ Add `--require-gpu` to fail instead of running on the CPU. The input must be a W
 `moss_load` takes the best device ggml finds and places the two models by the GPU's free memory, best first:
 1. both on the GPU;
 2. the audio encoder (about 1.6 GB, a few seconds per clip on the CPU) on the CPU and the language model (about 8.3 GB) on the GPU;
-3. both on the CPU, which is far too slow to use (minutes per clip).
+3. both on the CPU, which is slow (minutes per clip).
 
-A placement that looked like it fit but fails to allocate falls through to the next one. With `require_gpu` set, option 3 is not allowed: a machine without a usable GPU gets `MOSS_ERROR_NO_GPU`, and one whose GPU cannot hold the language model gets `MOSS_ERROR_GPU_MEMORY`. The API sets `require_gpu` unless `MUSIC_RECS_ALLOW_CPU=1`. `moss_gpu_available` answers "can a GPU start" without loading anything, so the API can refuse before downloading 15 GB of models. `moss_backend_name` and `moss_encoder_backend_name` report where each part ended up.
+A placement that looked like it fit but fails to allocate falls through to the next one. With `require_gpu` set, option 3 is not allowed: a machine without a usable GPU gets `MOSS_ERROR_NO_GPU`, and one whose GPU cannot hold the language model gets `MOSS_ERROR_GPU_MEMORY`. Without it, a machine that cannot fit the models even in system memory gets `MOSS_ERROR_MEMORY`. The API passes `require_gpu=0`, so a machine without a usable GPU runs on the CPU and the API warns in the run stream. `moss_gpu_available` answers "can a GPU start" without loading anything, so the API can refuse before downloading 15 GB of models. `moss_backend_name` and `moss_encoder_backend_name` report where each part ended up.
 
 The memory the library budgets beyond the weights (`LM_WORKING_BYTES`, `ENCODER_WORKING_BYTES` in `moss_scorer.cpp`) are estimates to tune on real GPUs. `MOSS_GPU_MEMORY_LIMIT_MB` caps the free memory the library sees, to try the placements on a larger card.
 

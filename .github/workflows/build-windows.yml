@@ -115,8 +115,6 @@ jobs:
           $dataDir = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "music-recs-data")).FullName
           $env:MUSIC_RECS_PORT = "18765"
           $env:MUSIC_RECS_DATA_DIR = $dataDir
-          # The runner has no GPU, and a run refuses to start without one unless the CPU is allowed.
-          $env:MUSIC_RECS_ALLOW_CPU = "1"
           $process = Start-Process -FilePath $api -PassThru
           try {
             for ($attempt = 0; $attempt -lt 60; $attempt++) {

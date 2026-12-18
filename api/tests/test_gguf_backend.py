@@ -42,7 +42,6 @@ def fake_llama_cpp(monkeypatch: pytest.MonkeyPatch) -> None:
     module.llama_supports_gpu_offload = lambda: True
     monkeypatch.setitem(sys.modules, "llama_cpp", module)
     monkeypatch.setenv("MUSIC_RECS_BACKEND", "gguf")
-    monkeypatch.delenv(gguf_backend.ALLOW_CPU_ENV, raising=False)
     monkeypatch.setattr(
         gguf_backend, "get_model_file_paths", lambda model_id: {"Qwen3-8B-Q4_K_M.gguf": f"/cache/{model_id}/Qwen3-8B-Q4_K_M.gguf"}
     )
@@ -82,31 +81,26 @@ class FakeProbeLibrary:
         return self.has_gpu
 
 
-def test_check_gpu_passes_when_a_gpu_can_start(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cpu_only_notice_is_absent_when_a_gpu_can_start(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gguf_backend, "MossLibrary", FakeProbeLibrary)
     monkeypatch.setattr(gguf_backend, "get_moss_library_path", lambda: "/bundle/moss_scorer.dll")
 
-    gguf_backend.check_gpu()
+    assert gguf_backend.get_cpu_only_notice() is None
 
 
-def test_check_gpu_rejects_a_computer_without_a_gpu_unless_the_cpu_is_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cpu_only_notice_when_the_moss_library_has_no_gpu(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gguf_backend, "MossLibrary", lambda path: FakeProbeLibrary(path, has_gpu=False))
     monkeypatch.setattr(gguf_backend, "get_moss_library_path", lambda: "/bundle/moss_scorer.dll")
 
-    with pytest.raises(gguf_backend.GpuNotAvailableError, match="Vulkan"):
-        gguf_backend.check_gpu()
-
-    monkeypatch.setenv(gguf_backend.ALLOW_CPU_ENV, "1")
-    gguf_backend.check_gpu()
+    assert gguf_backend.get_cpu_only_notice() == gguf_backend.CPU_ONLY_MESSAGE
 
 
-def test_check_gpu_rejects_a_query_model_library_built_without_gpu_support(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cpu_only_notice_when_the_query_model_library_has_no_gpu_support(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gguf_backend, "MossLibrary", FakeProbeLibrary)
     monkeypatch.setattr(gguf_backend, "get_moss_library_path", lambda: "/bundle/moss_scorer.dll")
     monkeypatch.setattr(sys.modules["llama_cpp"], "llama_supports_gpu_offload", lambda: False)
 
-    with pytest.raises(RuntimeError, match="no GPU support"):
-        gguf_backend.check_gpu()
+    assert gguf_backend.get_cpu_only_notice() == gguf_backend.CPU_ONLY_MESSAGE
 
 
 def test_query_model_loads_the_listed_file_on_the_first_prompt_only() -> None:
@@ -165,6 +159,8 @@ MOSS_ID = "scragnog/MOSS-Music-8B-Instruct-GGUF"
 
 class FakeMossLibrary:
     instances: list["FakeMossLibrary"] = []
+    has_gpu = True
+    is_on_gpu = True
 
     def __init__(self, path) -> None:
         self.path = path
@@ -181,6 +177,12 @@ class FakeMossLibrary:
     def describe_placement(self) -> str:
         return "language model on Vulkan0, audio encoder on CPU"
 
+    def is_gpu_available(self) -> bool:
+        return FakeMossLibrary.has_gpu
+
+    def is_language_model_on_gpu(self) -> bool:
+        return FakeMossLibrary.is_on_gpu
+
     def unload(self) -> None:
         self.is_unloaded = True
 
@@ -188,6 +190,8 @@ class FakeMossLibrary:
 @pytest.fixture
 def fake_moss(monkeypatch: pytest.MonkeyPatch) -> None:
     FakeMossLibrary.instances = []
+    FakeMossLibrary.has_gpu = True
+    FakeMossLibrary.is_on_gpu = True
     monkeypatch.setattr(gguf_backend, "MossLibrary", FakeMossLibrary)
     monkeypatch.setattr(gguf_backend, "get_moss_library_path", lambda: "/bundle/moss_scorer.dll")
     monkeypatch.setattr(
@@ -199,11 +203,10 @@ def fake_moss(monkeypatch: pytest.MonkeyPatch) -> None:
             "moss-aud-f16.gguf": "/cache/aud.gguf",
         },
     )
-    monkeypatch.delenv(gguf_backend.ALLOW_CPU_ENV, raising=False)
 
 
 @pytest.mark.usefixtures("fake_moss")
-def test_audio_model_loads_both_files_once_and_requires_a_gpu() -> None:
+def test_audio_model_loads_both_files_once_and_allows_the_cpu() -> None:
     model = gguf_backend.MossAudioModel(MOSS_ID)
 
     assert model.yes_probability(Path("a.wav"), "question") == 0.75
@@ -211,16 +214,7 @@ def test_audio_model_loads_both_files_once_and_requires_a_gpu() -> None:
 
     assert len(FakeMossLibrary.instances) == 1
     assert FakeMossLibrary.instances[0].path == "/bundle/moss_scorer.dll"
-    assert FakeMossLibrary.instances[0].load_calls == [("/cache/lm.gguf", "/cache/aud.gguf", True)]
-
-
-@pytest.mark.usefixtures("fake_moss")
-def test_audio_model_runs_on_the_cpu_only_when_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(gguf_backend.ALLOW_CPU_ENV, "1")
-
-    gguf_backend.MossAudioModel(MOSS_ID).yes_probability(Path("a.wav"), "question")
-
-    assert FakeMossLibrary.instances[0].load_calls[0][2] is False
+    assert FakeMossLibrary.instances[0].load_calls == [("/cache/lm.gguf", "/cache/aud.gguf", False)]
 
 
 @pytest.mark.usefixtures("fake_moss")
@@ -243,6 +237,26 @@ def test_loading_the_audio_model_unloads_the_query_model() -> None:
     gguf_backend.MossAudioModel(MOSS_ID).yes_probability(Path("a.wav"), "question")
 
     assert FakeLlama.instances[0].is_closed is True
+
+
+@pytest.mark.parametrize(
+    ("has_gpu", "is_on_gpu", "expected"),
+    [
+        (True, True, None),
+        (True, False, gguf_backend.CPU_PLACEMENT_MESSAGE),
+        (False, False, gguf_backend.CPU_ONLY_MESSAGE),
+    ],
+)
+@pytest.mark.usefixtures("fake_moss")
+def test_placement_warning_loads_the_model_and_names_why_it_is_on_the_cpu(has_gpu: bool, is_on_gpu: bool, expected: str | None) -> None:
+    FakeMossLibrary.has_gpu = has_gpu
+    FakeMossLibrary.is_on_gpu = is_on_gpu
+    model = gguf_backend.MossAudioModel(MOSS_ID)
+
+    assert model.get_placement_warning() == expected
+    model.yes_probability(Path("a.wav"), "question")
+    assert len(FakeMossLibrary.instances) == 1
+    assert len(FakeMossLibrary.instances[0].load_calls) == 1
 
 
 def test_check_native_libraries_reports_both_libraries(monkeypatch: pytest.MonkeyPatch) -> None:

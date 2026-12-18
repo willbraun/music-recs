@@ -104,7 +104,7 @@ _REQUIREMENTS: dict[Backend, tuple[dict[str, str], ...]] = {
             "name": "Memory",
             "detail": "16 GB or more of RAM. The models load one at a time, so peak usage is around 11 GB while MOSS Music analyzes a clip. Layers that fit in graphics memory run on the GPU and the rest run on the processor.",
         },
-        {"name": "Graphics", "detail": "A Vulkan-capable GPU from NVIDIA, AMD or Intel. Without one, analysis is far too slow to use."},
+        {"name": "Graphics", "detail": "A Vulkan-capable GPU from NVIDIA, AMD or Intel is recommended. Without one, analysis runs on the CPU and is slow."},
         {"name": "Operating system", "detail": "Windows 10 or 11 (64-bit)"},
         _INTERNET_REQUIREMENT,
     ),

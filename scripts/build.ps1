@@ -1,7 +1,7 @@
 # Builds the Windows x64 desktop app: frontend, native inference libraries, frozen API, then the NSIS installer.
 # Run from a Visual Studio developer shell (x64) with the Vulkan SDK installed; see BUILDING.md.
 # -SkipNative reuses the libraries already built by scripts/build-native.ps1 (CI restores them from a cache).
-# -Cpu builds without Vulkan, for machines and CI runners without a GPU; the result only runs with MUSIC_RECS_ALLOW_CPU=1.
+# -Cpu builds without Vulkan, for machines and CI runners without a GPU; the result runs on the CPU.
 param(
     [switch]$SkipNative,
     [switch]$Cpu

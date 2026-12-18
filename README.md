@@ -13,7 +13,7 @@ Music Recs is a desktop app that recommends songs based on your musical taste. I
 |                          | macOS                                                      | Windows                                                                                       |
 | ------------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | **Operating system**     | macOS 14 or later                                          | Windows 10 or 11 (64-bit)                                                                     |
-| **Processor / graphics** | Apple Silicon (M1 or newer). Intel Macs are not supported. | A Vulkan-capable GPU from NVIDIA, AMD or Intel. Without one, analysis is far too slow to use. |
+| **Processor / graphics** | Apple Silicon (M1 or newer). Intel Macs are not supported. | A Vulkan-capable GPU from NVIDIA, AMD or Intel is recommended. Without one, analysis runs on the CPU and is slow. |
 | **Memory**               | 16 GB or more of unified memory.                           | 16 GB or more of RAM. More graphics memory makes analysis faster.                             |
 | **Disk space**           | At least 12 GB free for the two models                     | At least 16 GB free for the two models                                                        |
 

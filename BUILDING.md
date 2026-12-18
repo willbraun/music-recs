@@ -53,7 +53,7 @@ scripts\build.ps1
 ```
 
 - `scripts/build-native.ps1` builds the MOSS library (`native/moss`) and llama-cpp-python with Vulkan. The wheel is kept in `native/wheels`, and `build.ps1 -SkipNative` reuses what is already built.
-- `-Cpu` builds without Vulkan for a machine without a GPU. The result only runs with `MUSIC_RECS_ALLOW_CPU=1` and is far too slow to use.
+- `-Cpu` builds without Vulkan for a machine without a GPU. The result runs analysis on the processor, which is slower.
 - `music-recs-api.exe --check-native` loads both native libraries from inside the frozen API; CI runs it as a smoke test.
 - The installer is written to `frontend/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/`.
 

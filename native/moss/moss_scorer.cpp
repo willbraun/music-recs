@@ -389,7 +389,12 @@ MOSS_API int moss_load(const char * lm_path, const char * aud_path, int require_
     if (!is_placed) {
         release_backends();
         // The files are readable, so with a GPU required the models did not fit in its memory.
-        return fail("the models did not fit in GPU memory", require_gpu ? MOSS_ERROR_GPU_MEMORY : MOSS_ERROR);
+        if (require_gpu) return fail("the models did not fit in GPU memory", MOSS_ERROR_GPU_MEMORY);
+        // The CPU placement is tried last, so system memory ran out too.
+        char message[160];
+        snprintf(message, sizeof(message), "the models did not fit in memory; they need about %.1f GB free",
+                 (lm_bytes + encoder_bytes + LM_WORKING_BYTES + ENCODER_WORKING_BYTES) / GIB);
+        return fail(message, MOSS_ERROR_MEMORY);
     }
     if (!load_bpe_from_gguf(&g_scorer.tok, lm_path)) {
         moss::moss_free_lm(&g_scorer.lm);

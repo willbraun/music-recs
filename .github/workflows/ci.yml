@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'no-gpu']
   pull_request:
 
 permissions:

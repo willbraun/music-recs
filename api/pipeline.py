@@ -135,11 +135,12 @@ def run(profile_id: int, count: int, exploration: int, appdb: AppDb) -> Iterator
 
     Search queries are generated from the taste at the given `exploration` level (0-100). A round that falls short
     of `count` is followed by a round of new queries, up to MAX_ROUNDS.
-    Events, in order: started, [downloading_*], then per round queries, fetching and analyzing/scored per song, and done.
+    Events, in order: started, [warning], [downloading_*], then per round queries, fetching and analyzing/scored per song
+    (with a warning after the first analyzing when the audio model lands on the CPU), and done.
     """
     # Heavy imports are deferred so server startup stays fast.
     from analyze import analyze
-    from inference import check_hardware
+    from inference import get_audio_placement_warning, get_hardware_warning
     from model_registry import get_model_spec
     from queries import generate_queries
 
@@ -154,8 +155,10 @@ def run(profile_id: int, count: int, exploration: int, appdb: AppDb) -> Iterator
     frequent_artists = [artist for artist, n in artist_counts.items() if n >= FREQUENT_ARTIST_RECOMMENDATIONS]
     yield {"type": "started", "count": count, "exploration": exploration}
 
-    # 2. Stop now if this computer cannot run the models, before downloading them.
-    check_hardware()
+    # 2. Warn up front when this computer will run the models on the CPU.
+    hardware_warning = get_hardware_warning()
+    if hardware_warning:
+        yield {"type": "warning", "code": "cpu_only", "message": hardware_warning}
 
     # 3. Download every model this run needs now, so no later step stalls on a download.
     yield from download_missing_models([get_model_spec("query").id, get_model_spec("analysis").id])
@@ -168,6 +171,7 @@ def run(profile_id: int, count: int, exploration: int, appdb: AppDb) -> Iterator
     # Shared across rounds so a later round never repeats a query or an artist.
     used_queries: dict[str, str] = {}
     seen_artists: set[str] = set()
+    is_placement_checked = False
     
     # Songs downloaded into the temporary directory are automatically cleaned up after analysis.
     with tempfile.TemporaryDirectory(prefix="music-recs-") as workdir:
@@ -215,6 +219,13 @@ def run(profile_id: int, count: int, exploration: int, appdb: AppDb) -> Iterator
                             "album": artwork.album,
                         }
                         yield {"type": "analyzing", "index": analyzed, "recommended_count": recommended, **result}
+
+                        # Only a loaded model knows its placement; a GPU too small for it falls back to the CPU.
+                        if not is_placement_checked:
+                            is_placement_checked = True
+                            placement_warning = get_audio_placement_warning()
+                            if placement_warning and placement_warning != hardware_warning:
+                                yield {"type": "warning", "code": "cpu_only", "message": placement_warning}
 
                         # 6. Ask the audio model for a verdict; the clip is no longer needed after.
                         verdict = analyze(song.clip_path, taste, exploration)

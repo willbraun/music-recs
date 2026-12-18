@@ -343,8 +343,15 @@ def stub_pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     monkeypatch.setattr(pipeline, "download_missing_models", fake_download_missing_models)
     monkeypatch.setattr("analyze.analyze", fake_analyze)
     monkeypatch.setattr("queries.generate_queries", fake_generate)
-    state.hardware_checks = 0
-    monkeypatch.setattr("inference.check_hardware", lambda: setattr(state, "hardware_checks", state.hardware_checks + 1))
+    monkeypatch.setattr("inference.get_hardware_warning", lambda: None)
+    state.placement_checks = 0
+
+    def fake_get_audio_placement_warning() -> str | None:
+        state.placement_checks += 1
+        return state.placement_warning
+
+    state.placement_warning = None
+    monkeypatch.setattr("inference.get_audio_placement_warning", fake_get_audio_placement_warning)
     return state
 
 
@@ -454,24 +461,37 @@ def test_run_generates_tiered_queries(appdb: AppDb, stub_pipeline) -> None:
     assert next(event for event in events if event["type"] == "scored")["tier"] == "adjacent"
 
 
-def test_run_checks_the_hardware_before_downloading_any_model(appdb: AppDb, stub_pipeline, monkeypatch: pytest.MonkeyPatch) -> None:
-    def refuse_hardware() -> None:
-        raise RuntimeError("No usable GPU")
-
-    monkeypatch.setattr("inference.check_hardware", refuse_hardware)
+def test_run_warns_about_the_cpu_before_downloading_any_model(appdb: AppDb, stub_pipeline, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("inference.get_hardware_warning", lambda: "No usable GPU")
 
     events = pipeline.run(PROFILE_ID, 1, 50, appdb)
 
     assert next(events)["type"] == "started"
-    with pytest.raises(RuntimeError, match="No usable GPU"):
-        next(events)
-    assert stub_pipeline.required_models == []
+    assert next(events) == {"type": "warning", "code": "cpu_only", "message": "No usable GPU"}
+    next(events)
+    assert stub_pipeline.required_models != []
 
 
-def test_run_checks_the_hardware_once(appdb: AppDb, stub_pipeline) -> None:
-    list(pipeline.run(PROFILE_ID, 1, 50, appdb))
+def test_run_warns_once_when_the_audio_model_lands_on_the_cpu(appdb: AppDb, stub_pipeline) -> None:
+    stub_pipeline.placement_warning = "GPU too small"
 
-    assert stub_pipeline.hardware_checks == 1
+    events = list(pipeline.run(PROFILE_ID, 2, 50, appdb))
+
+    types = [event["type"] for event in events]
+    assert types[types.index("analyzing") + 1] == "warning"
+    assert [event for event in events if event["type"] == "warning"] == [
+        {"type": "warning", "code": "cpu_only", "message": "GPU too small"}
+    ]
+    assert stub_pipeline.placement_checks == 1
+
+
+def test_run_does_not_repeat_the_same_cpu_warning(appdb: AppDb, stub_pipeline, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("inference.get_hardware_warning", lambda: "No usable GPU")
+    stub_pipeline.placement_warning = "No usable GPU"
+
+    events = list(pipeline.run(PROFILE_ID, 2, 50, appdb))
+
+    assert sum(event["type"] == "warning" for event in events) == 1
 
 
 @pytest.mark.parametrize(

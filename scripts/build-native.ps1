@@ -1,6 +1,6 @@
 # Builds the two native inference pieces for Windows x64: the MOSS scoring library (native/moss) and llama-cpp-python.
 # Run from a Visual Studio developer shell with the venv's Python as -Python. A GPU build needs the Vulkan SDK
-# (the VULKAN_SDK variable). Pass -Cpu for a build without Vulkan, which only runs with MUSIC_RECS_ALLOW_CPU=1.
+# (the VULKAN_SDK variable). Pass -Cpu for a build without Vulkan, which runs on the CPU.
 param(
     [string]$Python = ".venv\Scripts\python.exe",
     [string]$LlamaCppPythonVersion = "0.3.38",

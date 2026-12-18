@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Alert from '#lib/components/ui/alert/index.js'
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.js'
 	import * as Popover from '#lib/components/ui/popover/index.js'
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js'
@@ -31,6 +32,7 @@
 	import PlayIcon from '@lucide/svelte/icons/play'
 	import PlusIcon from '@lucide/svelte/icons/plus'
 	import SettingsIcon from '@lucide/svelte/icons/settings'
+	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert'
 	import SparklesIcon from '@lucide/svelte/icons/sparkles'
 	import {
 		loadYoutubeNotice,
@@ -266,6 +268,12 @@
 			<p class="min-h-6 text-muted-foreground" aria-live="polite">
 				{#if run.phase !== 'idle'}{run.status}{:else}{firstRunNotice}{/if}
 			</p>
+			{#if run.warning}
+				<Alert.Root class="max-w-lg" role="status">
+					<TriangleAlertIcon />
+					<Alert.Description>{run.warning}</Alert.Description>
+				</Alert.Root>
+			{/if}
 		{/if}
 
 		{#if downloads.length > 0}

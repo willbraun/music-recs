@@ -55,9 +55,21 @@ def get_audio_model() -> AudioModel:
     return MossAudioModel(model_id)
 
 
-def check_hardware() -> None:
-    """Raise a user-readable error when this computer cannot run the models, before anything is downloaded."""
+def get_hardware_warning() -> str | None:
+    """Return a warning when this computer will run the models slowly, else None."""
     if get_backend() == "gguf":
-        from inference.gguf_backend import check_gpu
+        from inference.gguf_backend import get_cpu_only_notice
 
-        check_gpu()
+        return get_cpu_only_notice()
+    return None
+
+
+def get_audio_placement_warning() -> str | None:
+    """Load the audio model and return a warning when it runs on the CPU, else None."""
+    if get_backend() == "gguf":
+        from inference.gguf_backend import MossAudioModel
+
+        model = get_audio_model()
+        if isinstance(model, MossAudioModel):
+            return model.get_placement_warning()
+    return None

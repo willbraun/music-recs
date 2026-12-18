@@ -39,6 +39,7 @@ export type RunEvent =
 			exploration: number
 	  }
 	| { type: 'queries'; queries: { query: string; tier: Tier }[] }
+	| { type: 'warning'; code: 'cpu_only'; message: string }
 	| { type: 'fetching' }
 	| {
 			type: 'analyzing'

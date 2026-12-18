@@ -1,20 +1,15 @@
 import gc
 import logging
-import os
 import threading
 from pathlib import Path
 from typing import Protocol
 
-from inference.moss_library import (NO_GPU_MESSAGE, GpuNotAvailableError,
-                                    MossLibrary)
+from inference.moss_library import MossLibrary
 from model_download import get_model_file_paths
 from model_registry import MOSS_AUDIO_FILE, MOSS_LM_FILE, get_model_spec
 from paths import get_moss_library_path
 
 logger = logging.getLogger(__name__)
-
-# Without a GPU the MOSS model takes minutes per clip, so it only runs on the CPU when this is set to 1 (dev and CI).
-ALLOW_CPU_ENV = "MUSIC_RECS_ALLOW_CPU"
 
 QUERY_CONTEXT_TOKENS = 4096
 # GPU layers to try for the query model, most first. Layers that do not fit in GPU memory stay on the CPU, and 0 is all CPU.
@@ -24,16 +19,17 @@ END_OF_TURN = "<|im_end|>"
 EMPTY_THINK_BLOCK = "<think>\n\n</think>\n\n"
 
 
-def check_gpu() -> None:
-    """Raise before any model is downloaded when this computer cannot run the models on a GPU."""
-    if os.environ.get(ALLOW_CPU_ENV) == "1":
-        return
-    if not MossLibrary(get_moss_library_path()).is_gpu_available():
-        raise GpuNotAvailableError(NO_GPU_MESSAGE)
+CPU_ONLY_MESSAGE = "No usable GPU was found, so analysis runs on the CPU and will be slow."
+CPU_PLACEMENT_MESSAGE = "Your GPU does not have enough free memory for the analysis model, so analysis runs on the CPU and will be slow."
+
+
+def get_cpu_only_notice() -> str | None:
+    """Return a warning when the models will run on the CPU because no GPU can start, else None."""
     from llama_cpp import llama_supports_gpu_offload
 
-    if not llama_supports_gpu_offload():
-        raise RuntimeError("This build of Music Recs has no GPU support for the query model.")
+    if MossLibrary(get_moss_library_path()).is_gpu_available() and llama_supports_gpu_offload():
+        return None
+    return CPU_ONLY_MESSAGE
 
 
 def check_native_libraries() -> str:
@@ -126,7 +122,7 @@ class MossAudioModel:
             _take_residency(self)
             paths = get_model_file_paths(self._model_id)
             library = MossLibrary(get_moss_library_path())
-            library.load(paths[MOSS_LM_FILE], paths[MOSS_AUDIO_FILE], require_gpu=os.environ.get(ALLOW_CPU_ENV) != "1")
+            library.load(paths[MOSS_LM_FILE], paths[MOSS_AUDIO_FILE], require_gpu=False)
             logger.info("Loaded the MOSS model: %s", library.describe_placement())
             self._library = library
         return self._library
@@ -134,6 +130,15 @@ class MossAudioModel:
     def yes_probability(self, audio_path: Path, question: str) -> float:
         with self._lock:
             return self._load().yes_probability(audio_path, question)
+
+    def get_placement_warning(self) -> str | None:
+        """Load the model if needed and return a warning when its language model runs on the CPU, else None."""
+        with self._lock:
+            library = self._load()
+            if library.is_language_model_on_gpu():
+                return None
+            # A GPU that started but was too small falls back silently, so it gets its own reason.
+            return CPU_PLACEMENT_MESSAGE if library.is_gpu_available() else CPU_ONLY_MESSAGE
 
     def unload(self) -> None:
         with self._lock:
